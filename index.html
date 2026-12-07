@@ -123,6 +123,7 @@ summary{cursor:pointer;color:var(--dim)}
 .gcard.playing{border-color:var(--accent)}
 .gcard .gact button.del{color:var(--bad);border-color:#5a2330}
 body:not(.admin) .adminOnly{display:none !important}
+body.admin .userOnly{display:none !important}
 .brand .adm{color:var(--warn);font-weight:600;margin-left:6px}
 #toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
@@ -430,6 +431,10 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
         <div class="row"><input type="text" id="galUrl" placeholder="https://script.google.com/macros/s/…/exec" style="flex:1;min-width:0">
           <button id="btnGalUrl">Use</button></div>
       </details>
+      <p class="note" style="margin-top:24px;text-align:right">
+        <a class="userOnly" href="admin.html" style="color:var(--dim)">Admin login</a>
+        <a class="adminOnly" href="./" style="color:var(--dim)">← Back to the main page</a>
+      </p>
     </div>
 
     <!-- ===================== HOW TO ===================== -->
