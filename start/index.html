@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED Cube Studio · Start here</title>
+<meta name="description" content="Design your own animation for the 8×8×8 LED cube at UAC.">
+<style>
+:root{
+  --bg:#0e1014; --panel:#161920; --panel2:#1d212a; --line:#2a2f3a; --text:#d8dce4; --dim:#8a92a3;
+  --accent:#4cc9f0; --accent2:#2a7fa0; --warn:#f4a259; --good:#06d6a0;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.2;margin:8px 0 6px}
+h1 span{color:var(--accent)}
+h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:32px 0 10px}
+p{margin:6px 0}
+a{color:var(--accent)}
+.lead{color:var(--dim);margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:10px 0}
+.notice{border-color:var(--warn);background:linear-gradient(0deg,rgba(244,162,89,.06),rgba(244,162,89,.06)),var(--panel)}
+.notice b{color:var(--warn)}
+.url{font-family:var(--mono);font-size:15px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:10px 12px;word-break:break-all;user-select:all;margin:10px 0}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent2);border-color:var(--accent);color:#fff}
+.btn.kakao{background:#fee500;border-color:#fee500;color:#191600}
+.btn.big{min-height:56px;font-size:18px}
+.btn svg{width:20px;height:20px;flex:none}
+.hint{color:var(--dim);font-size:14px;margin-top:8px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:14px 14px 14px 56px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;margin:10px 0}
+ol.steps>li::before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;
+  background:var(--accent2);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.steps b.t{display:block;font-size:17px;margin-bottom:2px}
+ol.steps ul{margin:6px 0 0;padding-left:18px}
+ol.steps li li{margin:3px 0}
+kbd{font-family:var(--mono);font-size:13px;background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.ui{font-weight:600;color:#fff;white-space:nowrap}
+.desktop-only{display:none}
+body.desktop .desktop-only{display:block}
+body.desktop .phone-only{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--good);color:#002;font-weight:600;
+  padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+footer{color:var(--dim);font-size:13px;margin-top:36px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>Make the <span>LED cube</span> do something new</h1>
+  <p class="lead">Design your own light show for the 8×8×8 LED cube, then load it into the cube for everyone to see.</p>
+
+  <!-- shown on phones -->
+  <div class="card notice phone-only">
+    <p><b>You'll need a computer to put your animation on the cube.</b>
+      You can start designing on your phone, but connecting to the cube and uploading only work on a laptop or desktop
+      with <b>Chrome</b> or <b>Edge</b>.</p>
+    <p class="hint" style="margin-top:10px">Send this page to yourself, then open it on your computer:</p>
+    <div class="btns">
+      <button class="btn kakao" id="btnKakao" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191600" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
+        KakaoTalk</button>
+      <a class="btn" id="btnMail" href="#">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg>
+        Email</a>
+      <button class="btn" id="btnShare" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3v12 M7 8l5-5 5 5 M5 13v7h14v-7"/></svg>
+        More…</button>
+      <button class="btn" id="btnCopy" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 8h12v12H8z M4 16V4h12"/></svg>
+        Copy link</button>
+    </div>
+    <p class="hint" id="kakaoHint">KakaoTalk: pick <b>나와의 채팅</b> (chat with myself), then open the link in KakaoTalk on your computer.</p>
+    <p class="hint">Or type this into your computer's browser:</p>
+    <div class="url" id="studioUrl">profb-1111.github.io/led-cube-studio</div>
+    <a class="btn" href="../" style="margin-top:6px">Open Cube Studio on this phone anyway</a>
+  </div>
+
+  <!-- shown on computers -->
+  <div class="card desktop-only">
+    <p>You're on a computer, so you're all set. Use <b>Chrome</b> or <b>Edge</b>.</p>
+    <a class="btn primary big" href="../" style="margin-top:10px">Open Cube Studio</a>
+  </div>
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b class="t">Design</b>
+      Open <a href="../">Cube Studio</a>. Turn the 3D cube by dragging; everything you make shows up there.
+      <ul>
+        <li><span class="ui">Draw</span>: pick a layer or slice, then click squares to switch LEDs on and off. Add frames with <span class="ui">+ Blank</span> or <span class="ui">Duplicate</span>.</li>
+        <li><span class="ui">Animations</span>: ready-made effects (rain, waves, fireworks…), scrolling <b>Text</b>, and <b>Music</b> that reacts to sound. <span class="ui">Preview</span>, then <span class="ui">Add to timeline</span>.</li>
+        <li>Press <span class="ui">▶ Play</span> (or <kbd>Space</kbd>) to watch it.</li>
+      </ul></li>
+
+    <li><b class="t">Connect to the cube</b>
+      <ul>
+        <li>Take the <b>USB adapter</b> out of its magnetic dock on the left side of the controller box under the cube (marked <b>TTL</b>) and plug it into your computer.</li>
+        <li>In Cube Studio, open the <span class="ui">Cube</span> tab, click <span class="ui">Add port…</span>, choose <b>USB-SERIAL CH340</b>, then <span class="ui">Connect</span>.</li>
+        <li>Turn on <span class="ui">Live</span> (top right): the real cube now copies the screen as you work.</li>
+      </ul></li>
+
+    <li><b class="t">Put it on the cube</b>
+      <ul>
+        <li><span class="ui">Cube</span> tab → <span class="ui">Flash to cube</span>. It takes a few seconds.</li>
+        <li>Your animation now plays on the cube by itself, until someone flashes a new one.</li>
+        <li>Unplug the adapter and put it back in its dock.</li>
+      </ul></li>
+
+    <li><b class="t">Share it</b>
+      <ul>
+        <li><span class="ui">Gallery</span> tab: give it a title and your name or a nickname, then <span class="ui">Share to gallery</span>.</li>
+        <li>Browse what others made: <span class="ui">Preview</span>, <span class="ui">Remix</span>, or <span class="ui">Flash</span> it to the cube.</li>
+        <li>Started on your phone? Share it to the gallery, then flash it from the gallery on a computer.</li>
+      </ul></li>
+  </ol>
+
+  <h2>Good to know</h2>
+  <div class="card">
+    <p>• Works in <b>Chrome</b> or <b>Edge</b> on Windows, Mac, Linux or ChromeOS. Safari, Firefox and phones can't talk to the cube.</p>
+    <p>• Your work is saved in your browser automatically. Use <span class="ui">Save project</span> to keep a file.</p>
+    <p>• Stuck? The <span class="ui">How to</span> tab in Cube Studio has step-by-step help.</p>
+  </div>
+
+  <footer>UAC Electronics Club · LED Cube Studio</footer>
+</main>
+<div id="toast"></div>
+
+<script>
+const STUDIO = "https://profb-1111.github.io/led-cube-studio/";
+const TITLE = "LED Cube Studio";
+const TEXT = "Open this on a computer (Chrome or Edge) to design an animation for the LED cube:";
+
+// phones and tablets get the "send it to your computer" card; computers get the big Open button
+const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
+const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+if (!(touchOnly || mobileUA)) document.body.classList.add("desktop");
+
+const $ = id => document.getElementById(id);
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
+
+async function copyLink() {
+  try { await navigator.clipboard.writeText(STUDIO); toast("Link copied"); }
+  catch (e) {                                       // older browsers: select the text instead
+    const r = document.createRange(); r.selectNodeContents($("studioUrl"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Select and copy the link below");
+  }
+}
+async function nativeShare() {
+  if (navigator.share) {
+    try { await navigator.share({ title: TITLE, text: TEXT, url: STUDIO }); return true; }
+    catch (e) { return e.name === "AbortError"; }   // cancelled by the user: fine
+  }
+  return false;
+}
+
+$("btnMail").href = "mailto:?subject=" + encodeURIComponent(TITLE + " link") +
+  "&body=" + encodeURIComponent(TEXT + "\n\n" + STUDIO);
+$("btnCopy").onclick = copyLink;
+$("btnShare").onclick = async () => { if (!(await nativeShare())) copyLink(); };
+// KakaoTalk: the phone's share sheet lists KakaoTalk (no Kakao developer key needed).
+// Without a share sheet, copy the link so it can be pasted into KakaoTalk.
+$("btnKakao").onclick = async () => {
+  if (!(await nativeShare())) { await copyLink(); toast("Link copied: paste it into KakaoTalk"); }
+};
+</script>
+</body>
+</html>
