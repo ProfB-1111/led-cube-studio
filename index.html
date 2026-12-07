@@ -416,79 +416,64 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
 
     <!-- ===================== HOW TO ===================== -->
     <div class="tab" id="tab-help">
-      <p class="note">From an unprogrammed board to a cube playing your own animation. Steps 1–4 are done once per cube.
-        Use Chrome or Edge on a desktop computer.</p>
+      <p class="note">Make an animation, try it on the cube, store it, and share it. Use <b>Chrome or Edge</b> on a laptop or desktop computer.</p>
 
-      <div class="step"><b class="n">1</b><b>Wire the USB-TTL adapter</b>
+      <div class="step"><b class="n">1</b><b>Connect to the cube</b>
         <ol>
-          <li>Adapter <b>TXD</b> → board <b>RXD</b> (STC pin 10, P3.0); adapter <b>RXD</b> → board <b>TXD</b> (pin 11, P3.1); <b>GND</b> → GND.</li>
-          <li class="warn">Leave the adapter's 5V unconnected. Power the board from its DC jack, so SW1 can switch the chip fully off.</li>
+          <li>Plug the cube's USB cable into your computer.</li>
+          <li><b>Cube → Add port…</b>. Pick the cube's port from the browser's list, e.g. <span class="mono">USB-SERIAL CH340 (COM5)</span>. If several are listed, unplug the cable and see which one disappears.</li>
+          <li>Click <b>Connect</b>. The top bar turns green and shows <i>Player V2 · … frames stored</i>.</li>
+          <li>The port is remembered: next time, just click <b>Connect cube</b>.</li>
         </ol></div>
 
-      <div class="step"><b class="n">2</b><b>Connect</b>
+      <div class="step"><b class="n">2</b><b>Draw frames</b>
         <ol>
-          <li><b>Cube → Add port…</b>, pick the adapter (e.g. <span class="mono">USB-SERIAL CH340</span>), then <b>Connect</b>.</li>
-          <li>The top bar shows the firmware, e.g. <i>Player V2 · 0 frames stored</i>. No Player shown: do step 3.</li>
+          <li><b>Draw</b>: pick <b>Layer</b>, <b>Front slice</b> or <b>Side slice</b>, choose the slice with the slider, then click or drag on the grid.</li>
+          <li><b>Copy</b> buttons copy the slice to the next one; <b>Shift</b>, <b>Rotate</b> and <b>Mirror</b> work on the whole frame.</li>
+          <li><b>+ Blank</b> and <b>Duplicate</b> (timeline) add frames. Set each frame's time under <b>Timing</b>.</li>
+          <li>In the 3D view: drag to turn the cube, scroll to zoom, click an LED in the highlighted slice to toggle it.</li>
         </ol></div>
 
-      <div class="step"><b class="n">3</b><b>Load the player firmware (first time)</b>
+      <div class="step"><b class="n">3</b><b>Or generate them</b>
         <ol>
-          <li><b>Cube → Flash player only</b>.</li>
-          <li>When the app says so, switch the cube <b>off and on</b> with SW1. It programs in a few seconds and reconnects.</li>
-          <li>The cube sweeps one layer at a time: the board works.</li>
-          <li>From now on (Player V2), flashing needs no power cycle: the app restarts the cube into its bootloader.</li>
+          <li><b>Animations → Effects</b>: rain, waves, fireworks and more. Set the sliders, <b>Preview</b>, then <b>Add to timeline</b>.</li>
+          <li><b>Text</b> scrolls a message around the cube. <b>Music</b> reacts to sound and can record it into frames.</li>
         </ol></div>
 
-      <div class="step"><b class="n">4</b><b>Calibrate (once per cube)</b>
+      <div class="step"><b class="n">4</b><b>See it on the cube</b>
         <ol>
-          <li><b>1 · Layers</b>: for each lit layer, click its height (1 = bottom).</li>
-          <li><b>2 · Columns</b>: stand at the front; for each lit column, click its spot in the grid. It advances by itself.</li>
-          <li><b>Test map</b>: planes sweep left→right, front→back, bottom→top. If one runs backwards, redo that step.</li>
-          <li><b>Export map</b> keeps a copy; another computer can <b>Import map</b> instead of calibrating.</li>
+          <li>Turn <b>Live</b> on (top right). The cube shows whatever the 3D view shows, as you edit and play.</li>
+          <li><b>▶ Play</b> (or <kbd>Space</kbd>) plays the timeline.</li>
+          <li>With Live off, the cube goes back to its stored animation after 2 s.</li>
         </ol></div>
 
-      <div class="step"><b class="n">5</b><b>Design</b>
+      <div class="step"><b class="n">5</b><b>Store it in the cube</b>
         <ol>
-          <li><b>Draw</b>: pick a view and slice, click or drag on the grid. <b>Copy</b> buttons step a slice through the cube.</li>
-          <li><b>Animations</b>: Effects, Text and Music generate frames; <b>Preview</b> first, then <b>Add to timeline</b>.</li>
-          <li>Timeline: <kbd>Ctrl</kbd>/<kbd>Shift</kbd>+click to select several frames, then Duplicate, Copy/Paste, Move, drag, or set their duration together.</li>
-          <li>Turn <b>Live</b> on to see everything on the real cube as you work.</li>
-          <li><b>Save project</b> keeps a .json you can reopen; the browser also autosaves.</li>
+          <li><b>Cube → Flash to cube</b>. A bar shows the progress (a few seconds); the app reconnects when it is done.</li>
+          <li>The cube now plays your animation on its own, even with the computer unplugged. It replaces what was stored before.</li>
         </ol></div>
 
-      <div class="step"><b class="n">6</b><b>Flash for stand-alone play</b>
+      <div class="step"><b class="n">6</b><b>Save and share</b>
         <ol>
-          <li><b>Cube → Flash to cube</b>. A bar shows the progress; the app reconnects when it is done.</li>
-          <li>The cube now plays your animation in a loop, with or without the PC.</li>
+          <li><b>Save project</b> downloads a .json file; <b>Open…</b> loads it again. The browser also keeps your last project.</li>
+          <li><b>Gallery → Share</b>: enter a title and your name or a nickname, then <b>Share to gallery</b>.</li>
+          <li>In the gallery: <b>Preview</b> plays an animation in the 3D view, <b>Play on cube</b> shows it live, <b>Flash</b> stores it in the cube,
+            <b>Remix</b> opens it for editing (<kbd>Ctrl</kbd>+<kbd>Z</kbd> brings your own frames back), <b>♥</b> likes it.</li>
         </ol></div>
 
-      <div class="step"><b class="n">7</b><b>Gallery</b>
-        <ol>
-          <li><b>Share</b>: give a title and your name or a nickname, then <b>Share to gallery</b>.</li>
-          <li><b>Preview</b> plays an entry in the 3D view (and on the cube when Live is on). <b>Play on cube</b> connects and turns Live on.</li>
-          <li><b>Flash</b> stores the entry in the cube. <b>Remix</b> loads it into the editor (<kbd>Ctrl</kbd>+<kbd>Z</kbd> brings your own frames back). <b>♥</b> likes it.</li>
-        </ol></div>
-
-      <div class="step"><b class="n">8</b><b>Host it (admin)</b>
-        <ol>
-          <li><b>Gallery server</b>: make a Google Sheet, Extensions → Apps Script, paste <span class="mono">LED_Cube_Gallery_Backend_V1.gs</span>,
-            run <i>setup</i>, then Deploy → Web app (Execute as: Me, Who has access: Anyone).</li>
-          <li>Paste the Web app URL into <span class="mono">GALLERY_URL</span> near the top of this page's script.</li>
-          <li><b>Page</b>: put this file in a GitHub repository as <span class="mono">index.html</span>, then Settings → Pages → Deploy from branch.
-            Web Serial works there because Pages uses https.</li>
-          <li><b>Moderate</b> in the sheet: tick <i>hidden</i> to remove an entry; add words to the <i>Filter</i> tab.</li>
-        </ol></div>
+      <h3>Shortcuts</h3>
+      <p class="note"><kbd>Space</kbd> play/stop · <kbd>←</kbd><kbd>→</kbd> frames · <kbd>1</kbd>–<kbd>8</kbd> slice · <kbd>N</kbd> new frame ·
+        <kbd>D</kbd> duplicate · <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo/redo · <kbd>Ctrl</kbd>/<kbd>Shift</kbd>+click to select several frames ·
+        <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> copy, cut, paste · <kbd>Del</kbd> delete · drag frames to move them.</p>
 
       <h3>Troubleshooting</h3>
       <ol>
-        <li><b>Flash waits at "Switch the cube off and on"</b>: the bootloader only listens right after power-up. Make sure the adapter's 5V is disconnected, then cycle SW1.</li>
-        <li><b>"Could not switch to 115200 baud"</b> or other flash errors: click Flash again. If it keeps failing, use <b>Cube → Manual: .hex file + stcgal</b>.</li>
-        <li><b>"Port busy" / access denied</b>: only one program can use the COM port. Close stcgal, miniterm and any other tab with this page.</li>
-        <li><b>Connected, but no "Player"</b>: the board runs other firmware. Do step 3.</li>
-        <li><b>Wrong LEDs light</b>: redo the calibration (step 4).</li>
-        <li><b>Cube returns to its stored animation</b>: normal when the app stops sending for 2 s (Live off, tab closed).</li>
-        <li><b>No port list / Add port does nothing</b>: Web Serial needs Chrome or Edge on a desktop, with the page opened from https (GitHub Pages) or as a local file, not inside another app's preview.</li>
-        <li><b>Gallery says "No gallery server"</b>: set <span class="mono">GALLERY_URL</span> (step 8) or enter one under Gallery → Gallery server.</li>
+        <li><b>Add port… does nothing or no list appears</b>: use Chrome or Edge on a computer (not a phone, not Safari or Firefox).</li>
+        <li><b>The cube's port is not in the list</b>: check the USB cable; try another USB port.</li>
+        <li><b>"Port busy"</b>: the port is open somewhere else. Close other tabs with this page, then Connect again.</li>
+        <li><b>Flash asks you to switch the cube off and on</b>: press the red power button on the back of the controller, off then on. Flashing continues by itself.</li>
+        <li><b>Flash failed</b>: click <b>Flash to cube</b> again.</li>
+        <li><b>Connected, but the top bar shows no "Player"</b>, or <b>the wrong LEDs light</b>: the cube needs setting up; ask whoever looks after it.</li>
       </ol>
     </div>
   </aside>
