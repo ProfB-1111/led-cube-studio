@@ -234,7 +234,6 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
       <div class="subtabs" id="animSubs">
         <button data-sub="fx" class="on">Effects</button>
         <button data-sub="text">Text</button>
-        <button data-sub="music">Music</button>
       </div>
       <div class="row">
         <span class="note">Generated frames go</span>
@@ -270,38 +269,6 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
         </div>
       </div>
 
-      <div class="sub" id="sub-music">
-        <div class="card">
-          <div class="title">Music-reactive</div>
-          <div class="desc">Listens in the browser and draws the cube from the sound. Turn <b>Live</b> on to drive the real cube.
-            To keep a show for stand-alone play, record it into frames.</div>
-          <div class="params">
-            <label>Source</label>
-            <select id="musSource" style="grid-column:span 2">
-              <option value="mic">Microphone / line-in</option>
-              <option value="file">Audio file</option>
-            </select>
-            <label>File</label><input type="file" id="musFile" accept="audio/*" style="grid-column:span 2">
-            <label>Visual</label>
-            <select id="musMode" style="grid-column:span 2">
-              <option value="waterfall">Spectrum waterfall</option>
-              <option value="floor">Spectrum floor (64 bands)</option>
-              <option value="bars">Spectrum walls (8 bands)</option>
-              <option value="pulse">Bass pulse sphere</option>
-              <option value="wave">Waveform tunnel</option>
-            </select>
-            <label>Gain</label><input type="range" id="musGain" min="0.3" max="3" step="0.05" value="1.2"><output id="musGainO">1.2</output>
-            <label>Floor</label><input type="range" id="musFloor" min="0" max="0.8" step="0.02" value="0.3"><output id="musFloorO">0.3</output>
-          </div>
-          <div class="row"><div class="meter" style="flex:1"><div id="musMeter"></div></div></div>
-          <div class="row">
-            <button id="btnMusStart" class="primary">Start</button>
-            <span class="note">Record</span><input type="number" id="musRecSec" value="10" min="1" max="40"> s
-            <button id="btnMusRec">Record to frames</button>
-          </div>
-          <div class="note" id="musInfo"></div>
-        </div>
-      </div>
     </div>
 
     <!-- ===================== CUBE ===================== -->
@@ -455,7 +422,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
       <div class="step"><b class="n">3</b><b>Or generate them</b>
         <ol>
           <li><b>Animations → Effects</b>: rain, waves, fireworks and more. Set the sliders, <b>Preview</b>, then <b>Add to timeline</b>.</li>
-          <li><b>Text</b> scrolls a message around the cube. <b>Music</b> reacts to sound and can record it into frames.</li>
+          <li><b>Text</b> scrolls a message around the cube.</li>
         </ol></div>
 
       <div class="step"><b class="n">4</b><b>See it on the cube</b>
@@ -1202,8 +1169,7 @@ function updateInfo() {
   $("tlInfo").textContent = `Frame ${cur + 1} / ${frames.length}` + (sel.size > 1 ? ` · ${sel.size} selected` : "")
     + ` · ${(total / 1000).toFixed(1)} s total`;
   let on = 0; const v = displayVox(); for (let i = 0; i < 512; i++) on += v[i];
-  $("viewInfo").innerHTML = music.running ? `<b>Music</b> · ${on} LEDs on`
-    : preview ? `<b>Preview</b> · frame ${playIdx + 1}/${preview.length} (not in timeline)`
+  $("viewInfo").innerHTML = preview ? `<b>Preview</b> · frame ${playIdx + 1}/${preview.length} (not in timeline)`
     : `<b>Frame ${cur + 1}</b> / ${frames.length} · ${frames[cur].d} ms · ${on} LEDs on`;
   updateExportInfo();
 }
@@ -1227,9 +1193,8 @@ $("btnRedo").onclick = redo;
  *  Playback (timeline, or a preview sequence that is not in the timeline)
  * --------------------------------------------------------------------- */
 let playing = false, preview = null, playIdx = 0, playT = 0;
-function viewPlaying() { return playing || music.running; }
+function viewPlaying() { return playing; }
 function play(seq) {
-  if (music.running) stopMusic();
   preview = seq || null;
   playIdx = preview ? 0 : cur;
   playing = true; playT = performance.now();
@@ -1257,7 +1222,6 @@ function playStep(now) {
   dirty3d = true; updateInfo();
 }
 function displayVox() {
-  if (music.running) return music.vox;
   if (playing) return (preview || frames)[playIdx].v;
   return frames[cur].v;
 }
@@ -1592,109 +1556,6 @@ $("btnTxtPreview").onclick = () => play(genText());
 $("btnTxtAdd").onclick = () => insertFrames(genText(), "Text");
 
 /* ---------------------------------------------------------------------
- *  Music-reactive (Web Audio)
- * --------------------------------------------------------------------- */
-const music = { running: false, vox: blank(), hist: [], peak: 0.2, rec: null };
-let audioEl = null;
-async function startMusic() {
-  stopPlay(false);
-  try {
-    const ctx = new AudioContext();
-    let src;
-    if ($("musSource").value === "file") {
-      const f = $("musFile").files[0];
-      if (!f) { toast("Choose an audio file first"); return; }
-      audioEl = new Audio(URL.createObjectURL(f)); audioEl.loop = true;
-      src = ctx.createMediaElementSource(audioEl);
-      src.connect(ctx.destination);
-      await audioEl.play();
-    } else {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      src = ctx.createMediaStreamSource(stream);
-      music.stream = stream;
-    }
-    const an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.6;
-    an.minDecibels = -85; an.maxDecibels = -15;
-    src.connect(an);
-    Object.assign(music, { ctx, an, running: true, freq: new Uint8Array(an.frequencyBinCount), wave: new Uint8Array(an.fftSize), hist: [] });
-    $("btnMusStart").textContent = "Stop"; $("musInfo").textContent = "Listening…";
-  } catch (e) { toast("Audio: " + e.message); }
-}
-function stopMusic() {
-  if (!music.running) return;
-  music.running = false; music.rec = null;
-  if (audioEl) { audioEl.pause(); audioEl = null; }
-  if (music.stream) music.stream.getTracks().forEach(t => t.stop());
-  music.ctx.close();
-  $("btnMusStart").textContent = "Start"; $("musInfo").textContent = "";
-  dirty3d = true; updateInfo();
-}
-$("btnMusStart").onclick = () => music.running ? stopMusic() : startMusic();
-["musGain", "musFloor"].forEach(id => $(id).oninput = () => $(id + "O").value = $(id).value);
-
-/* log-spaced band levels 0..1 */
-function bands(n, fLo = 40, fHi = 12000) {
-  const sr = music.ctx.sampleRate, bin = sr / music.an.fftSize, out = [];
-  const gain = +$("musGain").value, floor = +$("musFloor").value;
-  for (let b = 0; b < n; b++) {
-    const f0 = fLo * Math.pow(fHi / fLo, b / n), f1 = fLo * Math.pow(fHi / fLo, (b + 1) / n);
-    const i0 = Math.floor(f0 / bin), i1 = Math.max(i0 + 1, Math.ceil(f1 / bin));
-    let m = 0; for (let i = i0; i < i1 && i < music.freq.length; i++) m = Math.max(m, music.freq[i]);
-    out.push(clamp((m / 255 - floor) / (1 - floor) * gain, 0, 1));
-  }
-  return out;
-}
-/* 64 columns ordered from the centre outwards (low notes in the middle) */
-const CENTRE_ORDER = [...Array(64).keys()].sort((a, b) =>
-  Math.hypot(a % 8 - 3.5, (a >> 3) - 3.5) - Math.hypot(b % 8 - 3.5, (b >> 3) - 3.5) || a - b);
-
-function musicFrame() {
-  const an = music.an; an.getByteFrequencyData(music.freq); an.getByteTimeDomainData(music.wave);
-  const v = blank(), mode = $("musMode").value;
-  const col = (x, y, h) => { for (let z = 0; z < h; z++) setV(v, x, y, z); };
-  if (mode === "floor") {
-    const b = bands(64);
-    CENTRE_ORDER.forEach((c, i) => col(c % 8, c >> 3, Math.round(b[i] * 8)));
-  } else if (mode === "bars") {
-    const b = bands(8);
-    for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) col(x, y, Math.round(b[x] * 8 * (1 - Math.abs(y - 3.5) / 9)));
-  } else if (mode === "waterfall") {
-    const b = bands(8).map(l => Math.round(l * 8));
-    music.hist.unshift(b); music.hist.length = Math.min(music.hist.length, 8);
-    music.hist.forEach((row, y) => row.forEach((h, x) => col(x, y, h)));
-  } else if (mode === "pulse") {
-    const bass = bands(8, 30, 250).reduce((a, b) => a + b, 0) / 8;
-    const R = 0.5 + bass * 4.5;
-    for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
-      if (Math.abs(Math.hypot(x - 3.5, y - 3.5, z - 3.5) - R) < 0.6) v[idx(x, y, z)] = 1;
-  } else if (mode === "wave") {
-    const row = [];
-    const gain = +$("musGain").value;
-    for (let x = 0; x < 8; x++) row.push(clamp(Math.round(3.5 + (music.wave[x * 64] - 128) / 128 * 3.5 * gain * 2), 0, 7));
-    music.hist.unshift(row); music.hist.length = Math.min(music.hist.length, 8);
-    music.hist.forEach((r, y) => r.forEach((z, x) => setV(v, x, y, z)));
-  }
-  let lv = 0; for (let i = 0; i < 64; i++) lv = Math.max(lv, music.freq[i]);
-  $("musMeter").style.width = (lv / 2.55) + "%";
-  music.vox = v; dirty3d = true;
-  if (music.rec) {
-    music.rec.frames.push({ v, d: 50 });
-    $("musInfo").textContent = `Recording… ${(music.rec.frames.length * 0.05).toFixed(1)} s`;
-    if (music.rec.frames.length >= music.rec.n) {
-      const list = music.rec.frames; music.rec = null;
-      $("musInfo").textContent = "Listening…";
-      const wasRunning = music.running; music.running = false;
-      insertFrames(list, "Music recording");
-      music.running = wasRunning;
-    }
-  }
-}
-$("btnMusRec").onclick = () => {
-  if (!music.running) { toast("Start the music first"); return; }
-  music.rec = { frames: [], n: Math.round(clamp(+$("musRecSec").value, 1, 40) * 20) };
-};
-
-/* ---------------------------------------------------------------------
  *  Web Serial: connection, live streaming, commands
  * --------------------------------------------------------------------- */
 const serial = { port: null, writer: null, reader: null, busy: false, last: null, lastT: 0, log: "", player: null, readDone: null };
@@ -1884,7 +1745,7 @@ function drawCal() {
 }
 function startCal(m) {
   if (!serial.port) toast("Connect the cube first so you can see the lit LEDs");
-  stopPlay(false); if (music.running) stopMusic();
+  stopPlay(false);
   cal.mode = m; calRaw(); drawCal();
 }
 function stopCal() { cal.mode = null; cal.raw = null; serial.last = null; drawCal(); }
@@ -2592,7 +2453,6 @@ document.addEventListener("keydown", e => {
 
 function loop(now) {
   if (playing) playStep(now);
-  if (music.running) musicFrame();
   if (dirty3d) { draw3d(); dirty3d = false; }
   requestAnimationFrame(loop);
 }
