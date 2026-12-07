@@ -1,5 +1,5 @@
 /* =====================================================================
- *  LED_Cube_Gallery_Backend_V1.gs
+ *  LED_Cube_Gallery_Backend_V2.gs
  *  Shared animation gallery for LED Cube Studio (Google Apps Script)
  *
  *  SETUP (once)
@@ -10,8 +10,15 @@
  *    4. Deploy > New deployment > type "Web app":
  *         Execute as: Me        Who has access: Anyone
  *       Copy the Web app URL (ends in /exec) into GALLERY_URL in the Studio.
+ *    5. Admin password (for Delete in the Studio): Project Settings (gear) >
+ *       Script properties > Add script property: ADMIN_PASSWORD = your password.
+ *       It is kept out of this file because the file is public on GitHub.
  *    After editing this file: Deploy > Manage deployments > edit > Version:
  *    "New version", so the same URL serves the new code.
+ *
+ *  V2: admin page support: login, delete, and the cube's wiring map (saved by
+ *      the admin page, loaded by every Studio). Password in the ADMIN_PASSWORD
+ *      script property; 10 wrong passwords lock admin actions for 10 minutes.
  *
  *  MODERATION (in the sheet)
  *    Gallery tab, column "hidden": tick it to take an entry off the list.
@@ -21,8 +28,12 @@
  *  API (JSON)
  *    GET  ?action=list                    -> { ok, items: [entry...] }
  *    GET  ?action=get&id=ID               -> { ok, item, frames: [{d, v}] }
+ *    GET  ?action=map                     -> { ok, map: {colMap, layerMap} | null }
  *    POST {action:"upload", title, author, frames, thumb} -> { ok, id }
  *    POST {action:"like", id} / {action:"play", id}       -> { ok, likes|plays }
+ *    POST {action:"admin", pw}                             -> { ok } if the password is right
+ *    POST {action:"delete", id, pw}                        -> { ok } (removes Gallery + Data rows)
+ *    POST {action:"setmap", map, pw}                       -> { ok } (stores the wiring map)
  *    POST bodies are sent as text/plain so browsers skip the CORS preflight.
  * ===================================================================== */
 
@@ -135,6 +146,10 @@ function doGet(e) {
       const frames = JSON.parse(parts.join(""));
       return out({ ok: true, item: publicItem(o), frames: frames });
     }
+    if (a === "map") {
+      const m = PropertiesService.getScriptProperties().getProperty("CUBE_MAP");
+      return out({ ok: true, map: m ? JSON.parse(m) : null });
+    }
     return out({ ok: false, error: "unknown action" });
   } catch (err) {
     return out({ ok: false, error: String(err && err.message || err) });
@@ -149,6 +164,19 @@ function doPost(e) {
     lock = LockService.getScriptLock();
     lock.waitLock(15000);
     if (q.action === "upload") return out(upload(q));
+    if (q.action === "admin") return out(adminOk(q.pw) ? { ok: true } : { ok: false, error: adminError() });
+    if (q.action === "delete") {
+      if (!adminOk(q.pw)) return out({ ok: false, error: adminError() });
+      return out(deleteEntry(String(q.id || "")));
+    }
+    if (q.action === "setmap") {
+      if (!adminOk(q.pw)) return out({ ok: false, error: adminError() });
+      const m = q.map || {};
+      const perm = (a, n) => Array.isArray(a) && a.length === n && a.every(x => Number.isInteger(x) && x >= 0 && x < n) && new Set(a).size === n;
+      if (!perm(m.colMap, 64) || !perm(m.layerMap, 8)) return out({ ok: false, error: "not a valid wiring map" });
+      PropertiesService.getScriptProperties().setProperty("CUBE_MAP", JSON.stringify({ colMap: m.colMap, layerMap: m.layerMap }));
+      return out({ ok: true });
+    }
     if (q.action === "like" || q.action === "play") {
       const r = findRow(q.id);
       if (!r) return out({ ok: false, error: "not found" });
@@ -202,8 +230,37 @@ function upload(q) {
   return { ok: true, id: id };
 }
 
+/* ---------------------------------------------------------------- admin */
+function adminOk(pw) {
+  const cache = CacheService.getScriptCache();
+  if (+(cache.get("admin_fail") || 0) >= 10) return false;           // locked for 10 min
+  const real = PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD");
+  if (!real) return false;
+  const a = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pw || ""));
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, real);
+  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  if (diff === 0) return true;
+  cache.put("admin_fail", String(+(cache.get("admin_fail") || 0) + 1), 600);
+  return false;
+}
+function adminError() {
+  if (!PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD")) return "No admin password set on the server";
+  if (+(CacheService.getScriptCache().get("admin_fail") || 0) >= 10) return "Too many wrong passwords, try again in 10 minutes";
+  return "Wrong password";
+}
+function deleteEntry(id) {
+  if (!id) return { ok: false, error: "no id" };
+  const r = findRow(id);
+  if (!r) return { ok: false, error: "not found" };
+  sheet("Gallery").deleteRow(r);
+  const hit = sheet("Data").getRange("A:A").createTextFinder(id).matchEntireCell(true).findNext();
+  if (hit) sheet("Data").deleteRow(hit.getRow());
+  return { ok: true };
+}
+
 /* ------------------------------------------------- self-test (Run > test) */
 function test() {
   Logger.log(isClean("Rainbow rain") + " " + !isClean("f.u.c.k") + " " + isClean("Scunthorpe") + " " + !isClean("ㅅㅂ"));  // all true
   Logger.log(rows().length + " gallery entries");
+  Logger.log("admin password set: " + !!PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD"));
 }

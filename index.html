@@ -121,6 +121,9 @@ summary{cursor:pointer;color:var(--dim)}
 .gcard .gact button{padding:3px 7px;font-size:12px}
 .gcard .gact button.liked{color:var(--bad);border-color:var(--bad)}
 .gcard.playing{border-color:var(--accent)}
+.gcard .gact button.del{color:var(--bad);border-color:#5a2330}
+body:not(.admin) .adminOnly{display:none !important}
+.brand .adm{color:var(--warn);font-weight:600;margin-left:6px}
 #toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
 kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding:0 4px;background:var(--bg)}
@@ -303,6 +306,17 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
 
     <!-- ===================== CUBE ===================== -->
     <div class="tab" id="tab-cube">
+      <div class="adminOnly card" id="adminCard">
+        <div class="title">Admin</div>
+        <div class="desc">Log in to delete gallery animations and to save the wiring map for every computer.
+          The password is checked by the gallery server and kept only until this tab is closed.</div>
+        <div class="row">
+          <input type="password" id="adminPw" placeholder="Admin password" style="flex:1;min-width:0" autocomplete="current-password">
+          <button id="btnAdminIn" class="primary">Log in</button>
+          <button id="btnAdminOut" style="display:none">Log out</button>
+        </div>
+        <div class="note" id="adminInfo"></div>
+      </div>
       <h3>Connection</h3>
       <div class="row">
         <select id="portSel" title="Serial ports this page is allowed to use"></select>
@@ -326,16 +340,16 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
       <div class="note" id="capText"></div>
       <div class="row">
         <button id="btnFlash" class="primary" title="Store this animation in the cube">Flash to cube</button>
-        <button id="btnFlashFw" title="Only the player firmware: the cube sweeps its layers">Flash player only</button>
+        <button id="btnFlashFw" class="adminOnly" title="Only the player firmware: the cube sweeps its layers">Flash player only</button>
         <button id="btnFlashCancel" style="display:none">Cancel</button>
       </div>
       <div id="flashBox" style="display:none">
         <div id="flashMsg"></div>
         <div class="cap"><div id="flashBar" style="width:0"></div></div>
       </div>
-      <p class="note" style="margin-top:0">Uses the port selected above. With Player V2 on the cube it restarts into its
-        bootloader by itself; otherwise the app asks you to switch the cube off and on with SW1.</p>
-      <details>
+      <p class="note" style="margin-top:0">Stores the animation in the cube so it plays without a computer. Takes a few seconds.
+        If asked, press the red power button on the back of the controller off and on.</p>
+      <details class="adminOnly">
         <summary>Manual: .hex file + stcgal</summary>
         <div class="row">Next file: <b class="mono" id="hexName"></b></div>
         <div class="row">
@@ -348,6 +362,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
           <span>(as shown in Device Manager → Ports)</span></div>
       </details>
 
+<div class="adminOnly">
       <h3>Calibrate wiring</h3>
       <p class="note">Tells the app which LED each board output drives. Connect first. Lit LEDs are sent raw, so this works before any map exists.</p>
       <div class="row">
@@ -376,6 +391,9 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
       <div class="row">
         <button id="btnCalExport">Export map</button>
         <button id="btnCalImport">Import map</button>
+        <button id="btnCalSave" class="primary" title="Every Studio loads this map from the gallery server">Save map for everyone</button>
+      </div>
+      <div class="note" id="calSrvInfo"></div>
       </div>
     </div>
     <!-- ===================== GALLERY ===================== -->
@@ -405,7 +423,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
       <div class="note" id="galStatus"></div>
       <div id="galList"></div>
 
-      <details>
+      <details class="adminOnly">
         <summary>Gallery server</summary>
         <p class="note">The gallery lives in a Google Sheet behind a small Apps Script web app (see How to → Host it).
           Leave this empty to use the server built into this page.</p>
@@ -518,6 +536,10 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
 
 /* Shared gallery: the Web app URL of LED_Cube_Gallery_Backend (Apps Script, ends in /exec).
  * Paste yours here before publishing this page; "" hides the gallery until a URL is set. */
+/* ADMIN is set at build time: false for index.html, true for admin.html (calibration, delete, firmware) */
+const ADMIN = false;
+if (ADMIN) { document.body.classList.add("admin"); document.title += " · Admin";
+  document.querySelector(".brand").insertAdjacentHTML("beforeend", '<span class="adm">ADMIN</span>'); }
 const GALLERY_URL = "https://script.google.com/macros/s/AKfycbz0wnEQCBMC8U9tUqlXaWh1guxZx_kkscN99U-OvHzpTTUO8tgzCwHEjQF4qR0gtUKc/exec";
 
 /* Player firmware (LED_Cube_Player_V2.hex). The animation is appended at 0x2000. */
@@ -2339,6 +2361,7 @@ function renderGallery() {
     act.innerHTML = `<button data-a="preview">Preview</button><button data-a="cube">Play on cube</button>` +
       `<button data-a="flash">Flash</button><button data-a="remix">Remix</button><button data-a="like" title="Like">♥</button>`;
     if (liked.has(it.id)) act.querySelector("[data-a=like]").classList.add("liked");
+    if (ADMIN && adminPw()) act.insertAdjacentHTML("beforeend", `<button data-a="delete" class="del" title="Delete from the gallery">Delete</button>`);
     if (flashState.session) act.querySelector("[data-a=flash]").disabled = true;
     info.append(t, m1, m2, act); c.append(img, info); list.appendChild(c);
   }
@@ -2368,6 +2391,14 @@ $("galList").onclick = async e => {
       liked.add(id); localStorage.setItem("ledcube.liked", JSON.stringify([...liked]));
       it.likes = j.likes; renderGallery(); return;
     }
+    if (a === "delete") {
+      if (!confirm(`Delete "${it.title}" by ${it.author} from the gallery? This cannot be undone.`)) return;
+      b.disabled = true;
+      try { await galApi(null, { action: "delete", id, pw: adminPw() }); }
+      catch (err) { if (/password/i.test(err.message)) adminLogout(err.message); throw err; }
+      gal.items = gal.items.filter(x => x.id !== id); gal.frames.delete(id);
+      renderGallery(); toast(`Deleted "${it.title}"`); return;
+    }
     b.disabled = true;
     const fr = await galFrames(id);
     b.disabled = false;
@@ -2395,6 +2426,49 @@ $("galList").onclick = async e => {
     }
   } catch (err) { b.disabled = false; toast(err.message); }
 };
+/* admin: password lives in sessionStorage; every delete is checked by the server */
+function adminPw() { return sessionStorage.getItem("ledcube.adminPw") || ""; }
+function adminUI() {
+  const on = !!adminPw();
+  $("btnAdminIn").style.display = on ? "none" : ""; $("adminPw").style.display = on ? "none" : "";
+  $("btnAdminOut").style.display = on ? "" : "none";
+  $("adminInfo").textContent = on ? "Logged in: Gallery shows Delete; the wiring map can be saved for everyone." : "";
+}
+function adminLogout(msg) { sessionStorage.removeItem("ledcube.adminPw"); adminUI(); if (msg) $("adminInfo").textContent = msg; renderGallery(); }
+$("btnAdminIn").onclick = async () => {
+  const pw = $("adminPw").value; if (!pw) return;
+  $("btnAdminIn").disabled = true; $("adminInfo").textContent = "Checking…";
+  try {
+    await galApi(null, { action: "admin", pw });
+    sessionStorage.setItem("ledcube.adminPw", pw); $("adminPw").value = "";
+    adminUI(); renderGallery();
+  } catch (e) { $("adminInfo").textContent = e.message; }
+  finally { $("btnAdminIn").disabled = false; }
+};
+$("adminPw").onkeydown = e => { if (e.key === "Enter") $("btnAdminIn").click(); };
+$("btnAdminOut").onclick = () => adminLogout();
+adminUI();
+
+/* wiring map: kept on the gallery server so every computer drives the cube correctly */
+async function loadServerMap() {
+  if (!galleryUrl()) return;
+  try {
+    const j = await galApi({ action: "map" });
+    const m = j.map;
+    if (m && Array.isArray(m.colMap) && m.colMap.length === 64 && Array.isArray(m.layerMap) && m.layerMap.length === 8) {
+      calib = { colMap: m.colMap.slice(), layerMap: m.layerMap.slice() }; saveCalib(); drawCal();
+      $("calSrvInfo").textContent = "Wiring map loaded from the gallery server.";
+    } else $("calSrvInfo").textContent = "No wiring map on the gallery server yet: calibrate, then Save map for everyone.";
+  } catch (e) { $("calSrvInfo").textContent = "Could not load the wiring map: " + e.message; }
+}
+$("btnCalSave").onclick = async () => {
+  if (!adminPw()) { toast("Log in first (Admin, top of this tab)"); return; }
+  try {
+    await galApi(null, { action: "setmap", pw: adminPw(), map: { colMap: calib.colMap, layerMap: calib.layerMap } });
+    $("calSrvInfo").textContent = "Saved: every Studio now uses this wiring map."; toast("Wiring map saved for everyone");
+  } catch (e) { if (/password/i.test(e.message)) adminLogout(e.message); toast(e.message); }
+};
+loadServerMap();
 $("galSearch").oninput = renderGallery;
 $("galSort").onchange = renderGallery;
 $("btnGalRefresh").onclick = loadGallery;
