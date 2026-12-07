@@ -169,8 +169,8 @@ function upload(q) {
   const title = String(q.title || "").trim().slice(0, MAX_TITLE);
   const author = String(q.author || "").trim().slice(0, MAX_AUTHOR);
   if (!title) return { ok: false, error: "Give the animation a title" };
-  if (!author) return { ok: false, error: "Enter a nickname" };
-  if (!isClean(title) || !isClean(author)) return { ok: false, error: "Please choose a different title or nickname" };
+  if (!author) return { ok: false, error: "Enter a name or nickname" };
+  if (!isClean(title) || !isClean(author)) return { ok: false, error: "Please choose a different title or name" };
 
   const fr = q.frames;
   if (!Array.isArray(fr) || fr.length < 1) return { ok: false, error: "No frames" };

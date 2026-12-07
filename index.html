@@ -383,18 +383,18 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
       <h3>Share this animation</h3>
       <div class="gfields">
         <label for="galTitle">Title</label><input type="text" id="galTitle" maxlength="40" placeholder="e.g. Rainbow rain">
-        <label for="galAuthor">Nickname</label><input type="text" id="galAuthor" maxlength="24" placeholder="shown with your animation">
+        <label for="galAuthor">Name/Nickname</label><input type="text" id="galAuthor" maxlength="24" placeholder="shown as &quot;by …&quot; in the gallery">
       </div>
       <div class="row">
         <button id="btnShare" class="primary">Share to gallery</button>
         <span class="note" id="shareInfo"></span>
       </div>
       <p class="note" style="margin-top:0">Shares the whole timeline. Anyone using the gallery can play and remix it.
-        Titles and nicknames are checked by a word filter.</p>
+        Titles and names are checked by a word filter.</p>
 
       <h3>Gallery</h3>
       <div class="row">
-        <input type="text" id="galSearch" placeholder="Search titles and nicknames" style="flex:1;min-width:0">
+        <input type="text" id="galSearch" placeholder="Search titles and names" style="flex:1;min-width:0">
         <select id="galSort">
           <option value="new">Newest</option>
           <option value="likes">Most liked</option>
@@ -464,7 +464,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
 
       <div class="step"><b class="n">7</b><b>Gallery</b>
         <ol>
-          <li><b>Share</b>: give a title and a nickname, then <b>Share to gallery</b>.</li>
+          <li><b>Share</b>: give a title and your name or a nickname, then <b>Share to gallery</b>.</li>
           <li><b>Preview</b> plays an entry in the 3D view (and on the cube when Live is on). <b>Play on cube</b> connects and turns Live on.</li>
           <li><b>Flash</b> stores the entry in the cube. <b>Remix</b> loads it into the editor (<kbd>Ctrl</kbd>+<kbd>Z</kbd> brings your own frames back). <b>♥</b> likes it.</li>
         </ol></div>
@@ -2444,7 +2444,7 @@ $("galAuthor").value = localStorage.getItem("ledcube.nick") || "";
 $("btnShare").onclick = async () => {
   const title = $("galTitle").value.trim(), author = $("galAuthor").value.trim();
   if (!title) { toast("Give the animation a title"); return; }
-  if (!author) { toast("Enter a nickname"); return; }
+  if (!author) { toast("Enter a name or nickname"); return; }
   if (frames.length > MAX_FRAMES) { toast(`Too many frames (max ${MAX_FRAMES})`); return; }
   if (frames.every(f => !f.v.some(Boolean))) { toast("All frames are empty"); return; }
   localStorage.setItem("ledcube.nick", author);
