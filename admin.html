@@ -1370,14 +1370,25 @@ const EFFECTS = [
       }
       return out;
     } },
-  { id: "spin", name: "Spinning plane", desc: "A plane turns about the vertical axis.",
-    params: [["period", "Frames per turn", 8, 64, 1, 24], ["turns", "Turns", 1, 10, 1, 3], ["thick", "Thickness", 0.4, 1.5, 0.1, 0.6], ["ms", "Frame ms", 20, 300, 10, 40]],
+  { id: "spin", name: "Spinning plane", desc: "A plane turns about the ticked axes. Tick more than one to make it tumble.",
+    params: [["ax", "Spin about X (left–right)", "check", 0], ["ay", "Spin about Y (front–back)", "check", 0], ["az", "Spin about Z (vertical)", "check", 1],
+             ["period", "Frames per turn", 8, 64, 1, 24], ["turns", "Turns", 1, 10, 1, 3], ["thick", "Thickness", 0.4, 1.5, 0.1, 0.6], ["ms", "Frame ms", 20, 300, 10, 40]],
     gen(p) {
       const out = [];
+      const axes = [p.ax && "x", p.ay && "y", p.az && "z"].filter(Boolean);
+      if (!axes.length) axes.push("z");
+      // the plane's normal before turning: perpendicular to the spin axis when there is only one
+      const n0 = axes.length === 1 && axes[0] === "y" ? [0, 0, 1] : [0, 1, 0];
+      const rot = (v, a, th) => {
+        const c = Math.cos(th), s = Math.sin(th), [x, y, z] = v;
+        return a === "x" ? [x, c * y - s * z, s * y + c * z] : a === "y" ? [c * x + s * z, y, -s * x + c * z] : [c * x - s * y, s * x + c * y, z];
+      };
       for (let t = 0; t < p.period * p.turns; t++) {
-        const th = Math.PI * t / p.period, c = Math.cos(th), s = Math.sin(th), v = blank();
-        for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++)
-          if (Math.abs(-(x - 3.5) * s + (y - 3.5) * c) < p.thick) for (let z = 0; z < 8; z++) setV(v, x, y, z);
+        const th = Math.PI * t / p.period;             // half a turn per period: the plane looks the same after 180 deg
+        let n = n0; for (const a of axes) n = rot(n, a, th);
+        const v = blank();
+        for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+          if (Math.abs(n[0] * (x - 3.5) + n[1] * (y - 3.5) + n[2] * (z - 3.5)) < p.thick) v[idx(x, y, z)] = 1;
         out.push({ v, d: p.ms });
       }
       return out;
@@ -1519,18 +1530,141 @@ const EFFECTS = [
     } },
 ];
 
+/* ---------------------------------------------------------------------
+ *  Screensaver effects: random, organic, non-repeating feel.
+ *  Same shape as EFFECTS; inserted after Snake: { id, name, desc, params, gen(p) -> [{v, d}] }
+ * --------------------------------------------------------------------- */
+const DIRS6 = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const key3 = (x, y, z) => x + 8 * y + 64 * z;
+
+
+const SCREENSAVER_FX = [
+  { id: "snakes", name: "Snakes", desc: "Several worms wander without touching each other.",
+    params: [["frames", "Frames", 20, 800, 1, 300], ["count", "Snakes", 2, 5, 1, 3], ["len", "Length", 3, 20, 1, 8], ["ms", "Frame ms", 20, 300, 10, 80]],
+    gen(p) {
+      const out = [], taken = new Set();
+      const snakes = [];
+      for (let s = 0; s < p.count; s++) {
+        let c; do c = [ri(8), ri(8), ri(8)]; while (taken.has(key3(...c)));
+        taken.add(key3(...c));
+        snakes.push({ body: [c], dir: DIRS6[ri(6)], len: Math.max(2, p.len + ri(5) - 2) });
+      }
+      for (let t = 0; t < p.frames; t++) {
+        for (const sn of snakes) {
+          const h = sn.body[0];
+          const nxt = d => [h[0] + d[0], h[1] + d[1], h[2] + d[2]];
+          const free = d => { const n = nxt(d); return inside(...n) && !taken.has(key3(...n)); };
+          const opts = DIRS6.filter(free);
+          if (opts.length) {
+            if (!(free(sn.dir) && Math.random() < 0.7)) sn.dir = opts[ri(opts.length)];
+            const n = nxt(sn.dir); sn.body.unshift(n); taken.add(key3(...n));
+          }
+          while (sn.body.length > sn.len) taken.delete(key3(...sn.body.pop()));
+          if (!opts.length) sn.body.reverse();          // boxed in: turn around
+        }
+        const v = blank(); snakes.forEach(sn => sn.body.forEach(b => setV(v, ...b)));
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+
+  { id: "swarm", name: "Firefly swarm", desc: "Points flock together, scatter and regroup somewhere else.",
+    params: [["frames", "Frames", 20, 800, 1, 300], ["count", "Fireflies", 4, 24, 1, 12], ["ms", "Frame ms", 20, 200, 10, 60]],
+    gen(p) {
+      const out = [], f = [];
+      for (let i = 0; i < p.count; i++) f.push({ x: rnd(0, 7), y: rnd(0, 7), z: rnd(0, 7), vx: rnd(-.3, .3), vy: rnd(-.3, .3), vz: rnd(-.3, .3) });
+      let goal = [rnd(1, 6), rnd(1, 6), rnd(1, 6)], scatter = 0;
+      for (let t = 0; t < p.frames; t++) {
+        if (Math.random() < 0.025) goal = [rnd(1, 6), rnd(1, 6), rnd(1, 6)];
+        if (scatter > 0) scatter--; else if (Math.random() < 0.012) scatter = 12;
+        const cx = f.reduce((a, q) => a + q.x, 0) / f.length, cy = f.reduce((a, q) => a + q.y, 0) / f.length, cz = f.reduce((a, q) => a + q.z, 0) / f.length;
+        for (const q of f) {
+          let ax = (goal[0] - q.x) * 0.012 + (cx - q.x) * 0.01, ay = (goal[1] - q.y) * 0.012 + (cy - q.y) * 0.01, az = (goal[2] - q.z) * 0.012 + (cz - q.z) * 0.01;
+          if (scatter) { ax = -ax * 3; ay = -ay * 3; az = -az * 3; }
+          for (const o of f) if (o !== q) {
+            const dx = q.x - o.x, dy = q.y - o.y, dz = q.z - o.z, d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < 1.2) { ax += dx * 0.06; ay += dy * 0.06; az += dz * 0.06; }
+          }
+          q.vx += ax + rnd(-.04, .04); q.vy += ay + rnd(-.04, .04); q.vz += az + rnd(-.04, .04);
+          const sp = Math.hypot(q.vx, q.vy, q.vz), k = sp > 0.45 ? 0.45 / sp : sp < 0.15 ? 0.15 / (sp || 1) : 1;
+          q.vx *= k; q.vy *= k; q.vz *= k;
+          q.x += q.vx; q.y += q.vy; q.z += q.vz;
+          for (const [a, b] of [["x", "vx"], ["y", "vy"], ["z", "vz"]]) if (q[a] < 0 || q[a] > 7) { q[a] = clamp(q[a], 0, 7); q[b] = -q[b]; }
+        }
+        const v = blank(); f.forEach(q => setV(v, q.x, q.y, q.z));
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+
+  { id: "matrix", name: "Matrix rain", desc: "Streaks drip down at random speeds with tails.",
+    params: [["frames", "Frames", 20, 600, 1, 160], ["density", "New streaks / frame", 0.2, 3, 0.1, 0.9], ["tail", "Max tail", 1, 6, 1, 4], ["ms", "Frame ms", 20, 200, 10, 60]],
+    gen(p) {
+      const out = []; let drops = [];
+      for (let t = -12; t < p.frames; t++) {
+        let n = Math.floor(p.density + Math.random());
+        while (n--) drops.push({ x: ri(8), y: ri(8), z: 7.4, sp: [0.34, 0.5, 0.5, 1][ri(4)], tail: 1 + ri(p.tail) });
+        drops.forEach(d => d.z -= d.sp);
+        drops = drops.filter(d => d.z + d.tail > -0.5);
+        if (t < 0) continue;
+        const v = blank();
+        drops.forEach(d => { for (let k = 0; k <= d.tail; k++) setV(v, d.x, d.y, Math.floor(d.z) + k); });
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+
+  { id: "crystal", name: "Crystal growth", desc: "Wandering particles stick and grow a coral from the floor, then it crumbles.",
+    params: [["frames", "Frames", 40, 800, 1, 500], ["walkers", "Walkers", 1, 8, 1, 4], ["size", "Grow to (LEDs)", 20, 200, 5, 90], ["ms", "Frame ms", 20, 200, 10, 40]],
+    gen(p) {
+      const out = [];
+      let crystal, walkers;
+      const reset = () => { crystal = blank(); for (let k = 0; k < 3; k++) crystal[idx(ri(6) + 1, ri(6) + 1, 0)] = 1; walkers = []; };
+      const touching = (x, y, z) => DIRS6.some(([a, b, c]) => inside(x + a, y + b, z + c) && crystal[idx(x + a, y + b, z + c)]);
+      reset();
+      while (out.length < p.frames) {
+        while (walkers.length < p.walkers) walkers.push([ri(8), ri(8), 7]);
+        for (let i = walkers.length - 1; i >= 0; i--) {
+          const w = walkers[i];
+          const d = Math.random() < 0.35 ? [0, 0, -1] : DIRS6[ri(6)];            // drift down a little
+          const n = [clamp(w[0] + d[0], 0, 7), clamp(w[1] + d[1], 0, 7), clamp(w[2] + d[2], 0, 7)];
+          if (!crystal[idx(...n)]) walkers[i] = n;
+          if (touching(...walkers[i]) || walkers[i][2] === 0 && Math.random() < 0.05) { crystal[idx(...walkers[i])] = 1; walkers.splice(i, 1); }
+        }
+        const v = crystal.slice(); walkers.forEach(w => setV(v, ...w));
+        out.push({ v, d: p.ms });
+        const count = crystal.reduce((a, b) => a + b, 0);
+        let top = false; for (let i = 448; i < 512; i++) if (crystal[i]) top = true;
+        if (count >= p.size || top) {                     // hold, then crumble from the top down
+          for (let k = 0; k < 10; k++) out.push({ v: crystal.slice(), d: p.ms });
+          for (let z = 7; z >= 0; z--) for (let pass = 0; pass < 2; pass++) {
+            for (let i = 64 * z; i < 64 * z + 64; i++) if (crystal[i] && (pass || Math.random() < 0.5)) crystal[i] = 0;
+            out.push({ v: crystal.slice(), d: p.ms });
+          }
+          for (let k = 0; k < 6; k++) out.push({ v: blank(), d: p.ms });
+          reset();
+        }
+      }
+      return out.slice(0, p.frames);
+    } }
+];
+EFFECTS.splice(EFFECTS.findIndex(f => f.id === "snake") + 1, 0, ...SCREENSAVER_FX);
+
 function buildFxList() {
   const box = $("fxList");
   EFFECTS.forEach(fx => {
     const c = document.createElement("div"); c.className = "card";
     let html = `<div class="title">${fx.name}</div><div class="desc">${fx.desc}</div><div class="params">`;
     fx.params.forEach(([k, label, min, max, step, def]) => {
-      html += `<label>${label}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${def}"><output>${def}</output>`;
+      if (min === "check")                               // tick box: ["key", "label", "check", default]
+        html += `<label style="grid-column:1/-1;color:var(--text)"><input type="checkbox" data-k="${k}"${max ? " checked" : ""}> ${label}</label>`;
+      else
+        html += `<label>${label}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${def}"><output>${def}</output>`;
     });
     html += `</div><div class="row"><button data-act="prev">Preview</button><button class="primary" data-act="add">Add to timeline</button></div>`;
     c.innerHTML = html;
     c.querySelectorAll("input[type=range]").forEach(r => r.oninput = () => r.nextElementSibling.value = r.value);
-    const params = () => { const p = {}; c.querySelectorAll("input[data-k]").forEach(r => p[r.dataset.k] = +r.value); return p; };
+    const params = () => { const p = {}; c.querySelectorAll("input[data-k]").forEach(r => p[r.dataset.k] = r.type === "checkbox" ? (r.checked ? 1 : 0) : +r.value); return p; };
     c.querySelector("[data-act=prev]").onclick = () => play(fx.gen(params()));
     c.querySelector("[data-act=add]").onclick = () => insertFrames(fx.gen(params()), fx.name);
     box.appendChild(c);
