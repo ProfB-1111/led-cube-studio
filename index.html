@@ -556,6 +556,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
     <button id="btnCut" title="Cut the selected frames (Ctrl+X)">Cut</button>
     <button id="btnPaste" title="Paste after the current frame (Ctrl+V)">Paste</button>
     <button id="btnDel" title="Delete the selected frames (Del)">Delete</button>
+    <button id="btnClearTl" title="Remove every frame and start with one blank frame (Ctrl+Z undoes it)">Clear timeline</button>
     <button id="btnMoveL">◀ Move</button>
     <button id="btnMoveR">Move ▶</button>
     <div class="sep"></div>
@@ -1273,6 +1274,12 @@ $("btnNext").onclick = () => { stopPlay(false); select(cur + 1); };
 $("btnNew").onclick = () => { pushUndo(); frames.splice(cur + 1, 0, { v: blank(), d: frames[cur].d }); cur++; changed(true); };
 $("btnDup").onclick = duplicateSel;
 $("btnDel").onclick = deleteSel;
+$("btnClearTl").onclick = () => {
+  if (frames.length === 1 && !frames[0].v.some(Boolean)) return;   // already empty
+  stopPlay(false); pushUndo();
+  frames = [{ v: blank(), d: DEFAULT_MS }]; cur = anchor = 0; sel = new Set([0]);
+  changed(true); toast("Timeline cleared. Ctrl+Z brings it back.");
+};
 $("btnCopy").onclick = copySel;
 $("btnCut").onclick = () => { copySel(); deleteSel(); };
 $("btnPaste").onclick = pasteClip;
