@@ -32,8 +32,8 @@ Capacity: (61 440 − 8 192 − 16) / 66 = **806 frames**.
 ## Raw frame (64 bytes)
 
 `byte = layer·8 + chain·2 + chip`, `bit n = output Qn`, `1 = LED on`; layer 0 = P2.0.
-Cube x/y/z → raw needs the wiring map (sheet 04). For this cube:
-`raw[z*8 + chipOf[x]] |= 1 << y` with `chipOf = [5, 6, 7, 4, 1, 3, 0, 2]`.
+Cube x/y/z → raw needs the wiring map (sheet 02). For this cube:
+`raw[z*8 + b[x]] |= 1 << y` with `b = [5, 6, 7, 4, 1, 3, 0, 2]`.
 
 ## Serial commands (host → cube)
 

@@ -28,7 +28,7 @@ and Firefox can design and use the gallery but not connect. The Studio has a pho
 - **Cube tab:** connect (Web Serial), **Live** mirroring, **Flash to cube** with progress bar.
   Manual .hex + stcgal fallback on the admin page.
 - **Projects:** Save / Open (.json); autosave in the browser.
-- **Capacity:** 806 frames (sheet 05).
+- **Capacity:** 806 frames (sheet 03).
 
 ## Admin page
 
@@ -81,6 +81,11 @@ POST bodies are sent as `text/plain` so browsers skip the CORS preflight.
 - Animations themselves are not filtered (e.g. scrolled text): use *hidden* / Delete.
 
 ## QR sign
+
+![QR code: LED Cube Studio start page](img/LED_Cube_Studio_QR.png)
+
+Scan to open the start page (`https://profb-1111.github.io/led-cube-studio/start/`).
+This is the same code as the printed sign.
 
 - `cad/qr-sign/LED_Cube_Studio_QR_V2.scad`: 100 × 112 mm sign, QR version 4 (33 × 33), error
   correction M, encoding `https://profb-1111.github.io/led-cube-studio/start/`.

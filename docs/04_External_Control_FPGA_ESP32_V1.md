@@ -43,14 +43,14 @@ A5 52                    back to the stored animation
 
 - Send a frame at least every 2 s, or the cube returns to its stored animation.
 - **Never send `A5 42 49 53 50`**: that resets the cube into its bootloader (used for flashing).
-- Details and the raw frame layout: sheet 05.
+- Details and the raw frame layout: sheet 03.
 
 ## Frame bytes from x, y, z
 
-With this cube's calibration (sheet 04):
+With this cube's calibration (sheet 02):
 
 ```
-byte  = z*8 + chipOf[x]        chipOf = {5, 6, 7, 4, 1, 3, 0, 2}
+byte  = z*8 + b[x]        b = {5, 6, 7, 4, 1, 3, 0, 2}
 bit   = y                      (y = 0 front ... 7 back, x = 0 left, z = 0 bottom)
 ```
 
@@ -62,10 +62,10 @@ A different cube (or a rewired one) needs its own map: the admin page's calibrat
 
 ```cpp
 // One lit voxel walking through the cube. Serial2: TX = GPIO17 -> cube RX, plus GND.
-const uint8_t chipOf[8] = {5, 6, 7, 4, 1, 3, 0, 2};
+const uint8_t b[8] = {5, 6, 7, 4, 1, 3, 0, 2};
 uint8_t raw[64];
 
-void setVoxel(int x, int y, int z) { raw[z * 8 + chipOf[x]] |= 1 << y; }
+void setVoxel(int x, int y, int z) { raw[z * 8 + b[x]] |= 1 << y; }
 
 void sendFrame() {
   uint8_t sum = 0x46;
@@ -100,7 +100,7 @@ void loop() {
 - If no one is sending, the cube plays its stored animation; a student's bug never leaves it stuck.
 - **Possible firmware addition (not implemented):** a "logical frame" command `A5 4C …`
   where byte = z·8 + y and bit = x, with the wiring map stored in the cube, so students
-  never need `chipOf`.
+  never need the `b` table.
 
 ## FPGA board USB ports
 

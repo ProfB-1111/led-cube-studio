@@ -7,8 +7,8 @@ taught. Nothing here is designed yet.
 
 - **Same outline and holes** (151 × 150 mm, Ø3.5 mm holes 13 mm in from the front/back/left
   edges and 15 mm from the right), the same switch positions and the same DC jack position,
-  so the V17 controller enclosure fits unchanged.
-- **Same ribbon pinout** (sheet 04): 34-pin = layers L1–L8 on pins 1–8 and columns C1–C24 on
+  so the existing controller enclosure (`cad/controller-enclosure/`) fits unchanged.
+- **Same ribbon pinout** (sheet 02): 34-pin = layers L1–L8 on pins 1–8 and columns C1–C24 on
   pins 9–32; 40-pin = C25–C64. The cube and its base plug in as they are.
 
 ## Lessons from the kit board
@@ -31,7 +31,7 @@ taught. Nothing here is designed yet.
   - generates effects live (Snake, Matrix rain, swarm, Life …), so no frame limit and no repeats;
   - Wi-Fi hotspot that serves Cube Studio, with a "Send to cube" button, auto-play of the newest
     upload, a word filter, a fallback animation and a PIN admin page (the art-piece plan);
-  - keeps the same 115200-baud live protocol (sheet 05) on the external header, so FPGA and
+  - keeps the same 115200-baud live protocol (sheet 03) on the external header, so FPGA and
     other devices still work.
 - **Option:** keep an STC12 / DIP-40 socket as a "classic" mode, with the ESP32 streaming frames to it.
 - **Column drivers:** 8 × 74HC595 (or 74HCT595 if driven from 3.3 V) + series resistors,
