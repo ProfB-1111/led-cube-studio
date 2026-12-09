@@ -27,6 +27,7 @@ streaming them live and flashing them to the cube, a shared online gallery, and 
 | `start/` | Start page for the QR code |
 | `backend/` | Google Apps Script gallery backend |
 | `firmware/` | Player V2 firmware (C + hex), hardware test |
+| `cad/` | OpenSCAD sources and STLs; [`cad/README.md`](cad/README.md) explains every file |
 | `cad/build-tools/` | Cube building jigs (OpenSCAD + STL) |
 | `cad/cube-base/` | Cube base with ribbon lock headers |
 | `cad/controller-enclosure/` | Controller PCB enclosure, current print set, fit-test coupons |
