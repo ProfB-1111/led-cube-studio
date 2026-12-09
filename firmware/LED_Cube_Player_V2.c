@@ -26,7 +26,7 @@
  *
  *  SERIAL, 115200 8N1 (Timer 1 in 1T mode)
  *    A5 'F' <64 bytes> <sum>  show a frame (sum = ('F' + bytes) & 0xFF)
- *    A5 'P'                    ping, reply "CUBE-PLAYER V1 frames=N"
+ *    A5 'P'                    ping, reply "CUBE-PLAYER V2 frames=N"
  *    A5 'R'                    resume stored animation now
  *    A5 'B' 'I' 'S' 'P'        clear the cube, wait 500 ms, reset into the
  *                              STC bootloader (LED Cube Studio "Flash to
