@@ -7,8 +7,6 @@ streaming them live and flashing them to the cube, a shared online gallery, and 
 **App:** <https://profb-1111.github.io/led-cube-studio/> · **Start page (QR target):**
 <https://profb-1111.github.io/led-cube-studio/start/> · Chrome or Edge on a computer to connect.
 
-<img src="docs/img/LED_Cube_Studio_QR.png" alt="QR code to the start page" width="180">
-
 ## Information sheets
 
 | # | Sheet | Covers |

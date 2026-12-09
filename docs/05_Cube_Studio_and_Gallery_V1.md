@@ -9,6 +9,11 @@
 | Admin | `/led-cube-studio/admin.html` | Calibration, gallery delete, firmware tools. Linked discreetly at the bottom of the Gallery tab. |
 
 Live site: <https://profb-1111.github.io/led-cube-studio/>.
+
+<img src="img/LED_Cube_Studio_QR.png" alt="QR code: LED Cube Studio start page" width="200">
+
+Scan to open the start page (`https://profb-1111.github.io/led-cube-studio/start/`);
+the same code is on the printed sign.
 Web Serial (connecting to the cube) needs **Chrome or Edge on a computer**; phones, Safari
 and Firefox can design and use the gallery but not connect. The Studio has a phone layout.
 
@@ -82,10 +87,7 @@ POST bodies are sent as `text/plain` so browsers skip the CORS preflight.
 
 ## QR sign
 
-![QR code: LED Cube Studio start page](img/LED_Cube_Studio_QR.png)
-
-Scan to open the start page (`https://profb-1111.github.io/led-cube-studio/start/`).
-This is the same code as the printed sign.
+The printed sign carries the code shown at the top of this sheet.
 
 - `cad/qr-sign/LED_Cube_Studio_QR_V2.scad`: 100 × 112 mm sign, QR version 4 (33 × 33), error
   correction M, encoding `https://profb-1111.github.io/led-cube-studio/start/`.
