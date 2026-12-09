@@ -14,8 +14,11 @@ Cube Studio's calibration ties them to x / y / z.
 | 34-pin | 33, 34 | Not used |
 | 40-pin | 1 – 40 | Columns C25 – C64 (anodes) |
 
-In the picture the **front of the cube is the top edge**; the cathode-layer wires run
-along the back (bottom edge).
+The picture is drawn **as viewed from below** (looking up at the underside of the base,
+where the ribbon wires are soldered). The **front of the cube is the top edge**; the
+cathode-layer wires run along the back (bottom edge). Seen from below, left and right are
+swapped compared with looking down from above: the **right-hand side of the picture is the
+cube's right side (x = 7)**.
 
 ## Cube coordinates (Cube Studio)
 
@@ -40,78 +43,77 @@ Saved with **Save map for everyone** (admin page) and served by the gallery back
 
 ## Column table
 
-The table assumes the picture is a view **from above**, which puts the right-hand end of
-each picture row at x = 0 (the cube's left, seen from the front).
-**Verify once:** in Cube Studio, light only (x = 0, y = 0, z = 0). The table says that is
-**C57** (40-pin, pin 33). If a different LED lights, the picture is a view from below:
-replace x with 7 − x in the table.
+Positions follow from the picture as viewed from below: the top picture row is the front
+row (y = 0), the bottom row the back row (y = 7), and the right-hand end of each picture row
+is x = 7. For example, the front-left bottom LED (x = 0, y = 0, z = 0) is **C64**
+(40-pin, pin 40) and the front-right one is **C57** (40-pin, pin 33).
 
 | Column | Cable | Pin | (x, y) | Board column n |
 |---|---|---|---|---|
-| C1 | 34-pin | 9 | (0, 7) | 47 |
-| C2 | 34-pin | 10 | (1, 7) | 55 |
-| C3 | 34-pin | 11 | (2, 7) | 63 |
-| C4 | 34-pin | 12 | (3, 7) | 39 |
-| C5 | 34-pin | 13 | (4, 7) | 15 |
-| C6 | 34-pin | 14 | (5, 7) | 31 |
-| C7 | 34-pin | 15 | (6, 7) | 7 |
-| C8 | 34-pin | 16 | (7, 7) | 23 |
-| C9 | 34-pin | 17 | (0, 6) | 46 |
-| C10 | 34-pin | 18 | (1, 6) | 54 |
-| C11 | 34-pin | 19 | (2, 6) | 62 |
-| C12 | 34-pin | 20 | (3, 6) | 38 |
-| C13 | 34-pin | 21 | (4, 6) | 14 |
-| C14 | 34-pin | 22 | (5, 6) | 30 |
-| C15 | 34-pin | 23 | (6, 6) | 6 |
-| C16 | 34-pin | 24 | (7, 6) | 22 |
-| C17 | 34-pin | 25 | (0, 5) | 45 |
-| C18 | 34-pin | 26 | (1, 5) | 53 |
-| C19 | 34-pin | 27 | (2, 5) | 61 |
-| C20 | 34-pin | 28 | (3, 5) | 37 |
-| C21 | 34-pin | 29 | (4, 5) | 13 |
-| C22 | 34-pin | 30 | (5, 5) | 29 |
-| C23 | 34-pin | 31 | (6, 5) | 5 |
-| C24 | 34-pin | 32 | (7, 5) | 21 |
-| C25 | 40-pin | 1 | (0, 4) | 44 |
-| C26 | 40-pin | 2 | (1, 4) | 52 |
-| C27 | 40-pin | 3 | (2, 4) | 60 |
-| C28 | 40-pin | 4 | (3, 4) | 36 |
-| C29 | 40-pin | 5 | (4, 4) | 12 |
-| C30 | 40-pin | 6 | (5, 4) | 28 |
-| C31 | 40-pin | 7 | (6, 4) | 4 |
-| C32 | 40-pin | 8 | (7, 4) | 20 |
-| C33 | 40-pin | 9 | (0, 3) | 43 |
-| C34 | 40-pin | 10 | (1, 3) | 51 |
-| C35 | 40-pin | 11 | (2, 3) | 59 |
-| C36 | 40-pin | 12 | (3, 3) | 35 |
-| C37 | 40-pin | 13 | (4, 3) | 11 |
-| C38 | 40-pin | 14 | (5, 3) | 27 |
-| C39 | 40-pin | 15 | (6, 3) | 3 |
-| C40 | 40-pin | 16 | (7, 3) | 19 |
-| C41 | 40-pin | 17 | (0, 2) | 42 |
-| C42 | 40-pin | 18 | (1, 2) | 50 |
-| C43 | 40-pin | 19 | (2, 2) | 58 |
-| C44 | 40-pin | 20 | (3, 2) | 34 |
-| C45 | 40-pin | 21 | (4, 2) | 10 |
-| C46 | 40-pin | 22 | (5, 2) | 26 |
-| C47 | 40-pin | 23 | (6, 2) | 2 |
-| C48 | 40-pin | 24 | (7, 2) | 18 |
-| C49 | 40-pin | 25 | (0, 1) | 41 |
-| C50 | 40-pin | 26 | (1, 1) | 49 |
-| C51 | 40-pin | 27 | (2, 1) | 57 |
-| C52 | 40-pin | 28 | (3, 1) | 33 |
-| C53 | 40-pin | 29 | (4, 1) | 9 |
-| C54 | 40-pin | 30 | (5, 1) | 25 |
-| C55 | 40-pin | 31 | (6, 1) | 1 |
-| C56 | 40-pin | 32 | (7, 1) | 17 |
-| C57 | 40-pin | 33 | (0, 0) | 40 |
-| C58 | 40-pin | 34 | (1, 0) | 48 |
-| C59 | 40-pin | 35 | (2, 0) | 56 |
-| C60 | 40-pin | 36 | (3, 0) | 32 |
-| C61 | 40-pin | 37 | (4, 0) | 8 |
-| C62 | 40-pin | 38 | (5, 0) | 24 |
-| C63 | 40-pin | 39 | (6, 0) | 0 |
-| C64 | 40-pin | 40 | (7, 0) | 16 |
+| C1 | 34-pin | 9 | (7, 7) | 23 |
+| C2 | 34-pin | 10 | (6, 7) | 7 |
+| C3 | 34-pin | 11 | (5, 7) | 31 |
+| C4 | 34-pin | 12 | (4, 7) | 15 |
+| C5 | 34-pin | 13 | (3, 7) | 39 |
+| C6 | 34-pin | 14 | (2, 7) | 63 |
+| C7 | 34-pin | 15 | (1, 7) | 55 |
+| C8 | 34-pin | 16 | (0, 7) | 47 |
+| C9 | 34-pin | 17 | (7, 6) | 22 |
+| C10 | 34-pin | 18 | (6, 6) | 6 |
+| C11 | 34-pin | 19 | (5, 6) | 30 |
+| C12 | 34-pin | 20 | (4, 6) | 14 |
+| C13 | 34-pin | 21 | (3, 6) | 38 |
+| C14 | 34-pin | 22 | (2, 6) | 62 |
+| C15 | 34-pin | 23 | (1, 6) | 54 |
+| C16 | 34-pin | 24 | (0, 6) | 46 |
+| C17 | 34-pin | 25 | (7, 5) | 21 |
+| C18 | 34-pin | 26 | (6, 5) | 5 |
+| C19 | 34-pin | 27 | (5, 5) | 29 |
+| C20 | 34-pin | 28 | (4, 5) | 13 |
+| C21 | 34-pin | 29 | (3, 5) | 37 |
+| C22 | 34-pin | 30 | (2, 5) | 61 |
+| C23 | 34-pin | 31 | (1, 5) | 53 |
+| C24 | 34-pin | 32 | (0, 5) | 45 |
+| C25 | 40-pin | 1 | (7, 4) | 20 |
+| C26 | 40-pin | 2 | (6, 4) | 4 |
+| C27 | 40-pin | 3 | (5, 4) | 28 |
+| C28 | 40-pin | 4 | (4, 4) | 12 |
+| C29 | 40-pin | 5 | (3, 4) | 36 |
+| C30 | 40-pin | 6 | (2, 4) | 60 |
+| C31 | 40-pin | 7 | (1, 4) | 52 |
+| C32 | 40-pin | 8 | (0, 4) | 44 |
+| C33 | 40-pin | 9 | (7, 3) | 19 |
+| C34 | 40-pin | 10 | (6, 3) | 3 |
+| C35 | 40-pin | 11 | (5, 3) | 27 |
+| C36 | 40-pin | 12 | (4, 3) | 11 |
+| C37 | 40-pin | 13 | (3, 3) | 35 |
+| C38 | 40-pin | 14 | (2, 3) | 59 |
+| C39 | 40-pin | 15 | (1, 3) | 51 |
+| C40 | 40-pin | 16 | (0, 3) | 43 |
+| C41 | 40-pin | 17 | (7, 2) | 18 |
+| C42 | 40-pin | 18 | (6, 2) | 2 |
+| C43 | 40-pin | 19 | (5, 2) | 26 |
+| C44 | 40-pin | 20 | (4, 2) | 10 |
+| C45 | 40-pin | 21 | (3, 2) | 34 |
+| C46 | 40-pin | 22 | (2, 2) | 58 |
+| C47 | 40-pin | 23 | (1, 2) | 50 |
+| C48 | 40-pin | 24 | (0, 2) | 42 |
+| C49 | 40-pin | 25 | (7, 1) | 17 |
+| C50 | 40-pin | 26 | (6, 1) | 1 |
+| C51 | 40-pin | 27 | (5, 1) | 25 |
+| C52 | 40-pin | 28 | (4, 1) | 9 |
+| C53 | 40-pin | 29 | (3, 1) | 33 |
+| C54 | 40-pin | 30 | (2, 1) | 57 |
+| C55 | 40-pin | 31 | (1, 1) | 49 |
+| C56 | 40-pin | 32 | (0, 1) | 41 |
+| C57 | 40-pin | 33 | (7, 0) | 16 |
+| C58 | 40-pin | 34 | (6, 0) | 0 |
+| C59 | 40-pin | 35 | (5, 0) | 24 |
+| C60 | 40-pin | 36 | (4, 0) | 8 |
+| C61 | 40-pin | 37 | (3, 0) | 32 |
+| C62 | 40-pin | 38 | (2, 0) | 56 |
+| C63 | 40-pin | 39 | (1, 0) | 48 |
+| C64 | 40-pin | 40 | (0, 0) | 40 |
 
 ## Building a raw frame (as the Studio does)
 
