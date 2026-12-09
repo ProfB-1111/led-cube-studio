@@ -1,4 +1,4 @@
-# 07 · Cube Studio, gallery and hosting
+# 05 · Cube Studio, gallery and hosting
 
 ## Pages
 
@@ -14,6 +14,7 @@ Live site: <https://profb-1111.github.io/led-cube-studio/>.
 
 Scan to open the start page (`https://profb-1111.github.io/led-cube-studio/start/`);
 the same code is on the printed sign.
+
 Web Serial (connecting to the cube) needs **Chrome or Edge on a computer**; phones, Safari
 and Firefox can design and use the gallery but not connect. The Studio has a phone layout.
 

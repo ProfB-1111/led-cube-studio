@@ -1,4 +1,4 @@
-# 09 · Future: custom controller PCB (requirements draft)
+# 06 · Future: custom controller PCB (requirements draft)
 
 A starting list for a replacement for the kit board, collected from what this build
 taught. Nothing here is designed yet.

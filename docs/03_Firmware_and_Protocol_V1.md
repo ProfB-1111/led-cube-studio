@@ -1,4 +1,4 @@
-# 05 · Firmware and serial protocol
+# 03 · Firmware and serial protocol
 
 Source: [`firmware/LED_Cube_Player_V2.c`](../firmware/LED_Cube_Player_V2.c)
 (C, SDCC). Prebuilt: `LED_Cube_Player_V2.hex`. Cube Studio has the hex built in.

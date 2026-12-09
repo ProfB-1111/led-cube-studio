@@ -1,4 +1,4 @@
-# 06 · External control: FPGA, ESP32 and other UART devices
+# 04 · External control: FPGA, ESP32 and other UART devices
 
 Anything with a UART can drive the cube live, without Cube Studio: an FPGA, an ESP32,
 an Arduino or a Raspberry Pi. The Player V2 firmware already supports it.
