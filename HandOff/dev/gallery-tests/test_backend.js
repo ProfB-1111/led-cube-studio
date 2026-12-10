@@ -1,0 +1,27 @@
+const { ctx, sheets } = require("./mock_gas.js");
+const R = o => JSON.parse(o.body);
+const get = p => R(ctx.doGet({ parameter: p }));
+const post = q => R(ctx.doPost({ postData: { contents: JSON.stringify(q) } }));
+ctx.setup();
+ctx.test();
+const v = n => Buffer.from(Array.from({ length: 64 }, (_, i) => (i * n) & 255)).toString("base64");
+const frames = Array.from({ length: 806 }, (_, i) => ({ d: 50, v: v(i + 1) }));
+const res = [];
+res.push(["big upload", post({ action: "upload", title: "Rainbow rain", author: "Evan", frames, thumb: "data:image/png;base64,AAAA" })]);
+res.push(["dup", post({ action: "upload", title: "Again", author: "Evan", frames, thumb: "" }).error]);
+res.push(["dirty title", post({ action: "upload", title: "sh1t show", author: "x", frames: [{ d: 1, v: v(3) }] }).error]);
+res.push(["dirty kr", post({ action: "upload", title: "개 새 끼", author: "x", frames: [{ d: 1, v: v(3) }] }).error]);
+res.push(["peacock ok", post({ action: "upload", title: "Peacock", author: "Dickens", frames: [{ d: 1, v: v(5) }] }).ok]);
+res.push(["too many", post({ action: "upload", title: "t", author: "y", frames: Array(807).fill({ d: 1, v: v(1) }) }).error]);
+res.push(["bad data", post({ action: "upload", title: "t", author: "y", frames: [{ d: 1, v: "xx" }] }).error]);
+const list = get({ action: "list" });
+res.push(["list", list.items.map(i => i.title + "/" + i.frames)]);
+const id = list.items.find(i => i.title === "Rainbow rain").id;
+const g = get({ action: "get", id });
+res.push(["get frames", g.frames.length, g.frames[805].v === frames[805].v, "cells", sheets.Data.data[1].length]);
+res.push(["like", post({ action: "like", id }).likes, post({ action: "like", id }).likes, "play", post({ action: "play", id }).plays]);
+// hide it
+const row = sheets.Gallery.data.findIndex(r => r[0] === id); sheets.Gallery.data[row][8] = true;
+res.push(["hidden list", get({ action: "list" }).items.map(i => i.title), get({ action: "get", id }).error]);
+for (let k = 0; k < 6; k++) res.push(["rate " + k, post({ action: "upload", title: "spam" + k, author: "bob", frames: [{ d: 1, v: v(100 + k) }] }).error || "ok"]);
+res.forEach(r => console.log(JSON.stringify(r)));

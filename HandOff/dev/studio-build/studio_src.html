@@ -1,0 +1,2919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED Cube Studio V3</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#161920; --panel2:#1d212a; --line:#2a2f3a; --text:#d8dce4; --dim:#8a92a3;
+  --accent:#4cc9f0; --accent2:#2a7fa0; --warn:#f4a259; --bad:#ef476f; --good:#06d6a0;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+body{display:grid;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
+button,select,input{font:inherit;color:var(--text)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent2)}
+button.primary{background:var(--accent2);border-color:var(--accent)}
+button.on{background:var(--accent2);border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+input[type=number],input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 6px}
+input[type=number]{width:72px}
+input[type=range]{accent-color:var(--accent)}
+label{color:var(--dim)}
+h3{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
+.note{color:var(--dim);font-size:12px}
+.mono{font-family:var(--mono)}
+
+/* header */
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;letter-spacing:.02em;margin-right:8px}
+.brand span{color:var(--accent);font-weight:400}
+.spacer{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#555;display:inline-block}
+.dot.ok{background:var(--good);box-shadow:0 0 8px var(--good)}
+#projName{width:180px}
+
+/* main */
+main{display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:0;overflow:hidden}
+#viewWrap{position:relative;min-width:0;min-height:0;overflow:hidden}
+#view3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.overlay{position:absolute;left:10px;top:8px;color:var(--dim);font-size:12px;pointer-events:none}
+.overlay b{color:var(--text)}
+.viewtools{position:absolute;right:10px;top:8px;display:flex;gap:6px;align-items:center}
+.viewtools input[type=color]{width:30px;height:26px;border:1px solid var(--line);background:none;padding:0}
+
+#panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:none;border-radius:0;background:none;padding:10px;color:var(--dim);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent);background:none}
+.subtabs{display:flex;gap:4px;margin-bottom:6px}
+.subtabs button{flex:1}
+.tab{display:none;overflow:auto;padding:10px 14px 30px;flex:1}
+.tab.on{display:block}
+.sub{display:none}.sub.on{display:block}
+
+#grid{display:block;margin:6px auto;cursor:crosshair;touch-action:none}
+.seg{display:flex}
+.seg button{border-radius:0;flex:1}
+.seg button:first-child{border-radius:5px 0 0 5px}
+.seg button:last-child{border-radius:0 5px 5px 0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0}
+.card .title{font-weight:600}
+.card .desc{color:var(--dim);font-size:12px;margin:2px 0 6px}
+.params{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center}
+.params output{font-family:var(--mono);min-width:34px;text-align:right}
+.meter{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.meter>div{height:100%;width:0;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad))}
+#serialLog{height:90px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 6px;font:11px/1.35 var(--mono);white-space:pre-wrap;color:var(--dim)}
+.cmd{display:flex;gap:6px}
+.cmd input{flex:1;font-family:var(--mono)}
+.cap{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:4px 0}
+.cap>div{height:100%;background:var(--accent)}
+
+/* calibration */
+#calGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:330px;margin:6px auto}
+#calGrid button{padding:0;aspect-ratio:1;font:11px var(--mono)}
+#calGrid button.set{background:#21384a}
+#calGrid button.dup{background:#5a2330}
+.heights{display:flex;flex-direction:column-reverse;gap:3px;width:70px}
+.heights button.set{background:#21384a}
+
+/* timeline */
+footer{min-width:0;overflow:hidden;background:var(--panel);border-top:1px solid var(--line);padding:6px 10px}
+.tl-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tl-controls .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#strip{display:flex;gap:4px;overflow-x:auto;padding:6px 0 2px;min-height:84px}
+.fcard{flex:0 0 auto;width:58px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:3px;cursor:pointer;text-align:center;font:10px var(--mono);color:var(--dim)}
+.fcard canvas{width:50px;height:50px;display:block;margin:0 auto 2px;image-rendering:pixelated}
+.fcard.sel{background:#1f3446;border-color:var(--accent2);color:var(--text)}
+.fcard.cur{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent)}
+.fcard.dropL{box-shadow:-3px 0 0 var(--warn)}
+.fcard.dropR{box-shadow:3px 0 0 var(--warn)}
+#portSel{flex:1;min-width:0}
+#tab-help ol{padding-left:20px;margin:6px 0}
+#tab-help li{margin:4px 0}
+#tab-help h3{margin-top:18px}
+#tab-help code{font:12px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+#tab-help .step{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}
+#tab-help .step b.n{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--accent2);text-align:center;line-height:20px;margin-right:6px;color:#fff}
+#tab-help .warn{color:var(--warn)}
+/* flashing */
+#flashBox{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}
+#flashMsg{font-size:13px}
+#flashMsg.act{color:var(--warn);font-weight:600}
+#flashMsg.ok{color:var(--good)}
+#flashMsg.err{color:var(--bad)}
+details{margin:8px 0}
+summary{cursor:pointer;color:var(--dim)}
+/* gallery */
+.gfields{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center}
+.gfields input{width:100%}
+#galList{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.gcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px}
+.gcard img{width:96px;height:80px;border-radius:4px;background:var(--bg);object-fit:contain}
+.gcard .gt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcard .gm{color:var(--dim);font-size:12px}
+.gcard .gact{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.gcard .gact button{padding:3px 7px;font-size:12px}
+.gcard .gact button.liked{color:var(--bad);border-color:var(--bad)}
+.gcard.playing{border-color:var(--accent)}
+.gcard .gact button.del{color:var(--bad);border-color:#5a2330}
+body:not(.admin) .adminOnly{display:none !important}
+body.admin .userOnly{display:none !important}
+.brand .adm{color:var(--warn);font-weight:600;margin-left:6px}
+.noserial{display:none;border-color:var(--warn)}
+.noserial .title{color:var(--warn)}
+body.no-serial .noserial{display:block}
+body.no-serial #btnConnect, body.no-serial #chkLive, body.no-serial #connDot, body.no-serial #connText{display:none}
+
+/* ---------------- phones and narrow windows ---------------- */
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  body { display: flex; flex-direction: column; height: auto; min-height: 100vh; overflow: visible; font-size: 14px; }
+  main { display: contents; }
+  header { order: 0; flex-wrap: wrap; gap: 6px; padding: 6px 8px; }
+  .brand { margin-right: 0; font-size: 15px; }
+  #projName { flex: 1; min-width: 120px; width: auto; }
+  #connText { display: none; }
+  #viewWrap { order: 1; position: sticky; top: 0; z-index: 5; height: 38vh; min-height: 220px;
+    background: var(--bg); border-bottom: 1px solid var(--line); }
+  .viewtools label { display: none; }
+  footer { order: 2; padding: 4px 6px; }
+  .tl-controls { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .tl-controls > * { flex: none; }
+  .tl-controls .spacer, #tlInfo { display: none; }
+  #strip { min-height: 70px; }
+  .fcard { width: 50px; }
+  .fcard canvas { width: 42px; height: 42px; }
+  #panel { order: 3; border-left: none; min-height: 0; }
+  .tabs { overflow-x: auto; scrollbar-width: none; position: sticky; top: max(38vh, 220px); z-index: 4; background: var(--panel); }
+  .tabs button { flex: 1 0 auto; padding: 12px 14px; }
+  .tab { overflow: visible; padding: 10px 12px 40px; }
+  button { min-height: 36px; padding: 6px 12px; }
+  .gcard .gact button { min-height: 32px; padding: 4px 9px; }
+  input[type=text], input[type=number], input[type=password], select { font-size: 16px; }   /* stops iOS zoom on focus */
+  #grid { width: min(100%, 360px); height: auto; }
+  #toast { bottom: 24px; max-width: 92vw; }
+}
+#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.show{opacity:1}
+kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding:0 4px;background:var(--bg)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">LED Cube Studio <span>V3</span></div>
+  <input id="projName" type="text" value="my_animation" title="Project name (used in file names)">
+  <button id="btnOpen" title="Open a saved project (.json)">Open…</button>
+  <button id="btnSave" title="Save the project (.json)">Save project</button>
+  <div class="spacer"></div>
+  <span id="connDot" class="dot"></span><span id="connText">Not connected</span>
+  <button id="btnConnect" class="primary">Connect cube</button>
+  <button id="chkLive" title="Mirror whatever the 3D view shows to the cube, live">Live: off</button>
+</header>
+
+<main>
+  <section id="viewWrap">
+    <canvas id="view3d"></canvas>
+    <div class="overlay" id="viewInfo"></div>
+    <div class="viewtools">
+      <label>LED <input type="color" id="ledColor" value="#3fa9ff"></label>
+      <button id="btnResetView" title="Reset the camera">Reset view</button>
+    </div>
+  </section>
+
+  <aside id="panel">
+    <nav class="tabs">
+      <button data-tab="draw" class="on">Draw</button>
+      <button data-tab="anim">Animations</button>
+      <button data-tab="cube">Cube</button>
+      <button data-tab="gallery">Gallery</button>
+      <button data-tab="help">How to</button>
+    </nav>
+
+    <!-- ===================== DRAW ===================== -->
+    <div class="tab on" id="tab-draw">
+      <h3>Edit plane</h3>
+      <div class="seg" id="planeSeg">
+        <button data-plane="z" class="on">Layer (top view)</button>
+        <button data-plane="y">Front slice</button>
+        <button data-plane="x">Side slice</button>
+      </div>
+      <div class="row">
+        <input type="range" id="sliceSlider" min="0" max="7" value="0" style="flex:1">
+        <span id="sliceLabel" class="mono"></span>
+      </div>
+      <canvas id="grid" width="320" height="320"></canvas>
+      <div class="row note" id="gridHint"></div>
+      <div class="row">
+        <label><input type="checkbox" id="chkOnion"> Show previous frame (onion skin)</label>
+      </div>
+      <div class="row">
+        <button data-op="sliceClear">Clear slice</button>
+        <button data-op="sliceFill">Fill slice</button>
+      </div>
+      <div class="row">
+        <button class="copyDir" id="btnCopyA"></button>
+        <button class="copyDir" id="btnCopyB"></button>
+        <button data-op="sliceCopyAll" title="Copy this slice onto every other slice">Copy → all</button>
+      </div>
+
+      <h3>Whole frame</h3>
+      <div class="row">
+        <button data-op="clear">Clear</button>
+        <button data-op="fill">Fill</button>
+        <button data-op="invert">Invert</button>
+        <button data-op="rot">Rotate 90°</button>
+        <button data-op="mirX">Mirror L↔R</button>
+        <button data-op="mirY">Mirror F↔B</button>
+        <button data-op="mirZ">Flip ↕</button>
+      </div>
+      <div class="row">
+        <span class="note" style="width:44px">Shift</span>
+        <button data-shift="-1,0,0">←</button><button data-shift="1,0,0">→</button>
+        <button data-shift="0,-1,0" title="Toward the front">Front</button><button data-shift="0,1,0" title="Toward the back">Back</button>
+        <button data-shift="0,0,1">Up</button><button data-shift="0,0,-1">Down</button>
+        <label><input type="checkbox" id="chkWrap" checked> wrap</label>
+      </div>
+      <div class="row">
+        <span class="note">Make motion:</span>
+        <select id="motionDir">
+          <option value="1,0,0">→ right</option><option value="-1,0,0">← left</option>
+          <option value="0,1,0">toward back</option><option value="0,-1,0">toward front</option>
+          <option value="0,0,1">up</option><option value="0,0,-1">down</option>
+          <option value="rot">rotate 90°</option>
+        </select>
+        × <input type="number" id="motionSteps" value="8" min="1" max="200">
+        <button id="btnMotion" title="Adds frames after this one, each shifted one more step">Add frames</button>
+      </div>
+
+      <h3>Timing</h3>
+      <div class="row">
+        <span id="durLabel">This frame</span> <input type="number" id="frameDur" min="1" max="65535" step="10"> ms
+        <button id="btnDurAll">Use for all frames</button>
+      </div>
+      <p class="note">Shortcuts: <kbd>Space</kbd> play/stop · <kbd>←</kbd><kbd>→</kbd> frames · <kbd>1</kbd>–<kbd>8</kbd> slice ·
+        <kbd>N</kbd> new frame · <kbd>D</kbd> duplicate · <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo/redo.
+        Timeline: <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click select several frames; <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> copy, cut, paste;
+        <kbd>Ctrl</kbd>+<kbd>A</kbd> all; <kbd>Del</kbd> delete; drag frames to move them.
+        In the 3D view: drag to orbit, wheel to zoom, click an LED of the highlighted slice to toggle it.</p>
+    </div>
+
+    <!-- ===================== ANIMATIONS ===================== -->
+    <div class="tab" id="tab-anim">
+      <div class="subtabs" id="animSubs">
+        <button data-sub="fx" class="on">Effects</button>
+        <button data-sub="text">Text</button>
+        <button data-sub="music">Music</button>
+      </div>
+      <div class="row">
+        <span class="note">Generated frames go</span>
+        <select id="insertMode">
+          <option value="after">after the current frame</option>
+          <option value="end">at the end</option>
+          <option value="replace">replacing all frames</option>
+        </select>
+      </div>
+
+      <div class="sub on" id="sub-fx"><div id="fxList"></div></div>
+
+      <div class="sub" id="sub-text">
+        <div class="card">
+          <div class="title">Scrolling text</div>
+          <div class="row"><input type="text" id="txtMsg" value="HELLO UAC" style="flex:1"></div>
+          <div class="params">
+            <label>Style</label>
+            <select id="txtStyle" style="grid-column:span 2">
+              <option value="wrap">Wrap around all four sides</option>
+              <option value="front">Scroll across the front</option>
+              <option value="fly">Fly letters toward you</option>
+            </select>
+            <label>Thickness</label><input type="range" id="txtDepth" min="1" max="8" value="1"><output id="txtDepthO">1</output>
+            <label>Step (ms)</label><input type="range" id="txtSpeed" min="30" max="400" step="10" value="90"><output id="txtSpeedO">90</output>
+          </div>
+          <div class="row">
+            <button id="btnTxtPreview">Preview</button>
+            <button id="btnTxtAdd" class="primary">Add to timeline</button>
+            <span class="note" id="txtInfo"></span>
+          </div>
+          <p class="note">Font: 5×7, capitals, digits and common symbols (lower case is shown as capitals). <span class="mono">♥</span> is supported.</p>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-music">
+        <div class="card">
+          <div class="title">Music-reactive</div>
+          <div class="desc">Listens in the browser and draws the cube from the sound. Turn <b>Live</b> on to drive the real cube.
+            To keep a show for stand-alone play, record it into frames.</div>
+          <div class="params">
+            <label>Source</label>
+            <select id="musSource" style="grid-column:span 2">
+              <option value="mic">Microphone / line-in</option>
+              <option value="file">Audio file</option>
+            </select>
+            <label>File</label><input type="file" id="musFile" accept="audio/*" style="grid-column:span 2">
+            <label>Visual</label>
+            <select id="musMode" style="grid-column:span 2">
+              <option value="waterfall">Spectrum waterfall</option>
+              <option value="floor">Spectrum floor (64 bands)</option>
+              <option value="bars">Spectrum walls (8 bands)</option>
+              <option value="pulse">Bass pulse sphere</option>
+              <option value="wave">Waveform tunnel</option>
+            </select>
+            <label>Gain</label><input type="range" id="musGain" min="0.3" max="3" step="0.05" value="1.2"><output id="musGainO">1.2</output>
+            <label>Floor</label><input type="range" id="musFloor" min="0" max="0.8" step="0.02" value="0.3"><output id="musFloorO">0.3</output>
+          </div>
+          <div class="row"><div class="meter" style="flex:1"><div id="musMeter"></div></div></div>
+          <div class="row">
+            <button id="btnMusStart" class="primary">Start</button>
+            <span class="note">Record</span><input type="number" id="musRecSec" value="10" min="1" max="40"> s
+            <button id="btnMusRec">Record to frames</button>
+          </div>
+          <div class="note" id="musInfo"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== CUBE ===================== -->
+    <div class="tab" id="tab-cube">
+      <div class="adminOnly card" id="adminCard">
+        <div class="title">Admin</div>
+        <div class="desc">Log in to delete gallery animations and to save the wiring map for every computer.
+          The password is checked by the gallery server and kept only until this tab is closed.</div>
+        <div class="row">
+          <input type="password" id="adminPw" placeholder="Admin password" style="flex:1;min-width:0" autocomplete="current-password">
+          <button id="btnAdminIn" class="primary">Log in</button>
+          <button id="btnAdminOut" style="display:none">Log out</button>
+        </div>
+        <div class="note" id="adminInfo"></div>
+      </div>
+      <div class="card noserial" id="noSerialNote">
+        <div class="title">Connecting needs a computer</div>
+        <div class="desc">This browser can't talk to the cube (phones, Safari and Firefox can't).
+          Keep designing here, then <b>Share to gallery</b> (Gallery tab) or <b>Save project</b>,
+          and flash it from a computer with Chrome or Edge.</div>
+      </div>
+      <h3>Connection</h3>
+      <div class="row">
+        <select id="portSel" title="Serial ports this page is allowed to use"></select>
+        <button id="btnAddPort" title="Opens the browser's list of COM ports">Add port…</button>
+        <button id="btnForget" title="Remove the selected port from this list">Forget</button>
+      </div>
+      <p class="note" style="margin-top:0">Browsers do not reveal COM numbers to web pages. <b>Add port…</b> opens the
+        browser's own list, which shows names like <span class="mono">USB-SERIAL CH340 (COM9)</span>; pick yours once and it
+        appears here from then on. Unplug and replug the adapter to see which entry is which.</p>
+      <div class="row">
+        <button id="btnConnect2">Connect</button>
+        <button id="btnDisconnect">Disconnect</button>
+        <button id="btnPing">Ping</button>
+        <button id="btnResume" title="Stop live and let the cube play its stored animation">Resume stored animation</button>
+      </div>
+      <div id="serialLog"></div>
+      <p class="note">115200 baud. The cube must run the player firmware (any .hex exported here). It goes back to its stored animation 2 s after live frames stop.</p>
+
+      <h3>Upload to cube (stand-alone)</h3>
+      <div class="cap"><div id="capBar"></div></div>
+      <div class="note" id="capText"></div>
+      <div class="row">
+        <button id="btnFlash" class="primary" title="Store this animation in the cube">Flash to cube</button>
+        <button id="btnFlashFw" class="adminOnly" title="Only the player firmware: the cube sweeps its layers">Flash player only</button>
+        <button id="btnFlashCancel" style="display:none">Cancel</button>
+      </div>
+      <div id="flashBox" style="display:none">
+        <div id="flashMsg"></div>
+        <div class="cap"><div id="flashBar" style="width:0"></div></div>
+      </div>
+      <p class="note" style="margin-top:0">Stores the animation in the cube so it plays without a computer. Takes a few seconds.
+        If asked, press the red power button on the back of the controller off and on.</p>
+      <details class="adminOnly">
+        <summary>Manual: .hex file + stcgal</summary>
+        <div class="row">Next file: <b class="mono" id="hexName"></b></div>
+        <div class="row">
+          <button id="btnHex">Download .hex</button>
+          <button id="btnFw" title="The player with no animation stored (layer sweep demo)">Player firmware only</button>
+        </div>
+        <div class="note">Close the connection here, then flash with stcgal and power-cycle with SW1:</div>
+        <div class="cmd row"><input type="text" id="stcCmd" readonly><button id="btnCopyCmd">Copy</button></div>
+        <div class="row note">COM port for flashing <input type="text" id="comPort" value="COM9" style="width:70px">
+          <span>(as shown in Device Manager → Ports)</span></div>
+      </details>
+
+<div class="adminOnly">
+      <h3>Calibrate wiring</h3>
+      <p class="note">Tells the app which LED each board output drives. Connect first. Lit LEDs are sent raw, so this works before any map exists.</p>
+      <div class="row">
+        <button id="btnCalLayers">1 · Layers</button>
+        <button id="btnCalCols">2 · Columns</button>
+        <button id="btnCalStop">Stop</button>
+        <button id="btnCalTest">Test map</button>
+        <button id="btnCalReset">Reset</button>
+      </div>
+      <div id="calLayers" style="display:none">
+        <div class="row">Lit: board layer <b id="calLayerN" class="mono"></b> (P2.<span id="calLayerP"></span>)
+          <button id="calLayerPrev">◀</button><button id="calLayerNext">▶</button></div>
+        <div class="row" style="align-items:flex-start;gap:14px">
+          <div class="heights" id="calHeights"></div>
+          <div class="note">Click the height where the lit layer is.<br>1 = bottom, 8 = top.</div>
+        </div>
+      </div>
+      <div id="calCols" style="display:none">
+        <div class="row">Lit: board column <b id="calColN" class="mono"></b> <span class="note" id="calColChip"></span>
+          <button id="calColPrev">◀</button><button id="calColNext">▶</button></div>
+        <div class="note" style="text-align:center">BACK</div>
+        <div id="calGrid"></div>
+        <div class="note" style="text-align:center">FRONT (the side you view from)</div>
+        <div class="row note" id="calColInfo"></div>
+      </div>
+      <div class="row">
+        <button id="btnCalExport">Export map</button>
+        <button id="btnCalImport">Import map</button>
+        <button id="btnCalSave" class="primary" title="Every Studio loads this map from the gallery server">Save map for everyone</button>
+      </div>
+      <div class="note" id="calSrvInfo"></div>
+      </div>
+    </div>
+    <!-- ===================== GALLERY ===================== -->
+    <div class="tab" id="tab-gallery">
+      <h3>Share this animation</h3>
+      <div class="gfields">
+        <label for="galTitle">Title</label><input type="text" id="galTitle" maxlength="40" placeholder="e.g. Rainbow rain">
+        <label for="galAuthor">Name/Nickname</label><input type="text" id="galAuthor" maxlength="24" placeholder="shown as &quot;by …&quot; in the gallery">
+      </div>
+      <div class="row">
+        <button id="btnShare" class="primary">Share to gallery</button>
+        <span class="note" id="shareInfo"></span>
+      </div>
+      <p class="note" style="margin-top:0">Shares the whole timeline. Anyone using the gallery can play and remix it.
+        Titles and names are checked by a word filter.</p>
+
+      <h3>Gallery</h3>
+      <div class="row">
+        <input type="text" id="galSearch" placeholder="Search titles and names" style="flex:1;min-width:0">
+        <select id="galSort">
+          <option value="new">Newest</option>
+          <option value="likes">Most liked</option>
+          <option value="plays">Most played</option>
+        </select>
+        <button id="btnGalRefresh" title="Reload the list">↻</button>
+      </div>
+      <div class="note" id="galStatus"></div>
+      <div id="galList"></div>
+
+      <details class="adminOnly">
+        <summary>Gallery server</summary>
+        <p class="note">The gallery lives in a Google Sheet behind a small Apps Script web app (see How to → Host it).
+          Leave this empty to use the server built into this page.</p>
+        <div class="row"><input type="text" id="galUrl" placeholder="https://script.google.com/macros/s/…/exec" style="flex:1;min-width:0">
+          <button id="btnGalUrl">Use</button></div>
+      </details>
+      <p class="note" style="margin-top:24px;text-align:right">
+        <a class="userOnly" href="admin.html" style="color:var(--dim)">Admin login</a>
+        <a class="adminOnly" href="./" style="color:var(--dim)">← Back to the main page</a>
+      </p>
+    </div>
+
+    <!-- ===================== HOW TO ===================== -->
+    <div class="tab" id="tab-help">
+      <p class="note">Make an animation, try it on the cube, store it, and share it. Use <b>Chrome or Edge</b> on a laptop or desktop computer.</p>
+
+      <div class="step"><b class="n">1</b><b>Connect to the cube</b>
+        <ol>
+          <li>Plug the cube's USB cable into your computer.</li>
+          <li><b>Cube → Add port…</b>. Pick the cube's port from the browser's list, e.g. <span class="mono">USB-SERIAL CH340 (COM5)</span>. If several are listed, unplug the cable and see which one disappears.</li>
+          <li>Click <b>Connect</b>. The top bar turns green and shows <i>Player V2 · … frames stored</i>.</li>
+          <li>The port is remembered: next time, just click <b>Connect cube</b>.</li>
+        </ol></div>
+
+      <div class="step"><b class="n">2</b><b>Draw frames</b>
+        <ol>
+          <li><b>Draw</b>: pick <b>Layer</b>, <b>Front slice</b> or <b>Side slice</b>, choose the slice with the slider, then click or drag on the grid.</li>
+          <li><b>Copy</b> buttons copy the slice to the next one; <b>Shift</b>, <b>Rotate</b> and <b>Mirror</b> work on the whole frame.</li>
+          <li><b>+ Blank</b> and <b>Duplicate</b> (timeline) add frames. Set each frame's time under <b>Timing</b>.</li>
+          <li>In the 3D view: drag to turn the cube, scroll to zoom, click an LED in the highlighted slice to toggle it.</li>
+        </ol></div>
+
+      <div class="step"><b class="n">3</b><b>Or generate them</b>
+        <ol>
+          <li><b>Animations → Effects</b>: rain, waves, fireworks and more. Set the sliders, <b>Preview</b>, then <b>Add to timeline</b>.</li>
+          <li><b>Text</b> scrolls a message around the cube. <b>Music</b> reacts to sound and can record it into frames.</li>
+        </ol></div>
+
+      <div class="step"><b class="n">4</b><b>See it on the cube</b>
+        <ol>
+          <li>Turn <b>Live</b> on (top right). The cube shows whatever the 3D view shows, as you edit and play.</li>
+          <li><b>▶ Play</b> (or <kbd>Space</kbd>) plays the timeline.</li>
+          <li>With Live off, the cube goes back to its stored animation after 2 s.</li>
+        </ol></div>
+
+      <div class="step"><b class="n">5</b><b>Store it in the cube</b>
+        <ol>
+          <li><b>Cube → Flash to cube</b>. A bar shows the progress (a few seconds); the app reconnects when it is done.</li>
+          <li>The cube now plays your animation on its own, even with the computer unplugged. It replaces what was stored before.</li>
+        </ol></div>
+
+      <div class="step"><b class="n">6</b><b>Save and share</b>
+        <ol>
+          <li><b>Save project</b> downloads a .json file; <b>Open…</b> loads it again. The browser also keeps your last project.</li>
+          <li><b>Gallery → Share</b>: enter a title and your name or a nickname, then <b>Share to gallery</b>.</li>
+          <li>In the gallery: <b>Preview</b> plays an animation in the 3D view, <b>Play on cube</b> shows it live, <b>Flash</b> stores it in the cube,
+            <b>Remix</b> opens it for editing (<kbd>Ctrl</kbd>+<kbd>Z</kbd> brings your own frames back), <b>♥</b> likes it.</li>
+        </ol></div>
+
+      <h3>Shortcuts</h3>
+      <p class="note"><kbd>Space</kbd> play/stop · <kbd>←</kbd><kbd>→</kbd> frames · <kbd>1</kbd>–<kbd>8</kbd> slice · <kbd>N</kbd> new frame ·
+        <kbd>D</kbd> duplicate · <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo/redo · <kbd>Ctrl</kbd>/<kbd>Shift</kbd>+click to select several frames ·
+        <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> copy, cut, paste · <kbd>Del</kbd> delete · drag frames to move them.</p>
+
+      <h3>Troubleshooting</h3>
+      <ol>
+        <li><b>Add port… does nothing or no list appears</b>: use Chrome or Edge on a computer (not a phone, not Safari or Firefox).</li>
+        <li><b>The cube's port is not in the list</b>: check the USB cable; try another USB port.</li>
+        <li><b>"Port busy"</b>: the port is open somewhere else. Close other tabs with this page, then Connect again.</li>
+        <li><b>Flash asks you to switch the cube off and on</b>: press the red power button on the back of the controller, off then on. Flashing continues by itself.</li>
+        <li><b>Flash failed</b>: click <b>Flash to cube</b> again.</li>
+        <li><b>Connected, but the top bar shows no "Player"</b>, or <b>the wrong LEDs light</b>: the cube needs setting up; ask whoever looks after it.</li>
+      </ol>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <div class="tl-controls">
+    <button id="btnFirst" title="First frame">⏮</button>
+    <button id="btnPrev" title="Previous frame">◀</button>
+    <button id="btnPlay" class="primary" style="min-width:70px">▶ Play</button>
+    <button id="btnNext" title="Next frame">▶</button>
+    <button id="btnLast" title="Last frame">⏭</button>
+    <div class="sep"></div>
+    <button id="btnNew">+ Blank</button>
+    <button id="btnDup" title="Duplicate the selected frames (D)">Duplicate</button>
+    <button id="btnCopy" title="Copy the selected frames (Ctrl+C)">Copy</button>
+    <button id="btnCut" title="Cut the selected frames (Ctrl+X)">Cut</button>
+    <button id="btnPaste" title="Paste after the current frame (Ctrl+V)">Paste</button>
+    <button id="btnDel" title="Delete the selected frames (Del)">Delete</button>
+    <button id="btnClearTl" title="Remove every frame and start with one blank frame (Ctrl+Z undoes it)">Clear timeline</button>
+    <button id="btnMoveL">◀ Move</button>
+    <button id="btnMoveR">Move ▶</button>
+    <div class="sep"></div>
+    <button id="btnUndo">Undo</button>
+    <button id="btnRedo">Redo</button>
+    <div class="spacer"></div>
+    <span class="note" id="tlInfo"></span>
+  </div>
+  <div id="strip"></div>
+</footer>
+
+<input type="file" id="fileOpen" accept=".json,application/json" hidden>
+<input type="file" id="fileCal" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+ *  LED Cube Studio V3
+ *  Voxel coordinates: x = left→right, y = front→back, z = bottom→top (0..7)
+ *  Voxel index i = x + 8*y + 64*z
+ * ===================================================================== */
+
+/* Shared gallery: the Web app URL of LED_Cube_Gallery_Backend (Apps Script, ends in /exec).
+ * Paste yours here before publishing this page; "" hides the gallery until a URL is set. */
+/* ADMIN is set at build time: false for index.html, true for admin.html (calibration, delete, firmware) */
+const ADMIN = __ADMIN__;
+if (!("serial" in navigator)) document.body.classList.add("no-serial");
+if (ADMIN) { document.body.classList.add("admin"); document.title += " · Admin";
+  document.querySelector(".brand").insertAdjacentHTML("beforeend", '<span class="adm">ADMIN</span>'); }
+const GALLERY_URL = "https://script.google.com/macros/s/AKfycbz0wnEQCBMC8U9tUqlXaWh1guxZx_kkscN99U-OvHzpTTUO8tgzCwHEjQF4qR0gtUKc/exec";
+
+/* Player firmware (LED_Cube_Player_V2.hex). The animation is appended at 0x2000. */
+const FIRMWARE_HEX = `__FIRMWARE_HEX__`;
+const FIRMWARE_NAME = "LED_Cube_Player_V2.hex";
+const ANIM_BASE = 0x2000, ANIM_FRAMES = 0x2010, FRAME_STRIDE = 66, FLASH_END = 0xF000;
+const MAX_FRAMES = Math.floor((FLASH_END - ANIM_FRAMES) / FRAME_STRIDE);   // 806
+
+const $ = id => document.getElementById(id);
+const idx = (x, y, z) => x + 8 * y + 64 * z;
+const inside = (x, y, z) => x >= 0 && x < 8 && y >= 0 && y < 8 && z >= 0 && z < 8;
+const blank = () => new Uint8Array(512);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function setV(v, x, y, z, on = 1) {
+  x = Math.round(x); y = Math.round(y); z = Math.round(z);
+  if (inside(x, y, z)) v[idx(x, y, z)] = on;
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ---------------------------------------------------------------------
+ *  Project state
+ * --------------------------------------------------------------------- */
+const DEFAULT_MS = 100;
+let frames = [{ v: blank(), d: DEFAULT_MS }];   // frame objects are replaced, never mutated (undo)
+let cur = 0;
+let sel = new Set([0]), anchor = 0;       // selected frames (timeline); cur = the one being edited
+let plane = "z", slice = 0;
+let dirty3d = true;
+
+/* ---- undo ---- */
+const undoStack = [], redoStack = [];
+function snapshot() { return { frames: frames.slice(), cur }; }
+function pushUndo() {
+  undoStack.push(snapshot()); if (undoStack.length > 100) undoStack.shift();
+  redoStack.length = 0;
+}
+function restore(s) { frames = s.frames; cur = clamp(s.cur, 0, frames.length - 1); changed(true); }  // selection resets to cur
+function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
+function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); }
+
+/* Replace the current frame's voxels (one undo step). */
+function editFrame(fn) {
+  pushUndo();
+  const f = frames[cur], v = f.v.slice();
+  const r = fn(v);
+  frames[cur] = { v: r || v, d: f.d };
+  changed(false);
+}
+
+/* Everything that redraws after an edit. structural = frame list changed. */
+function changed(structural, keepSel = false) {
+  stopPlay(false);
+  cur = clamp(cur, 0, frames.length - 1);
+  if (structural && !keepSel) { sel = new Set([cur]); anchor = cur; }
+  sel = new Set([...sel].filter(i => i < frames.length));
+  if (!sel.size) sel.add(cur);
+  dirty3d = true;
+  if (structural) buildStrip(); else refreshCard(cur);
+  markCurrent();
+  drawGrid();
+  updateInfo();
+  autosave();
+}
+
+/* ---------------------------------------------------------------------
+ *  Wiring map (calibration): voxel → raw 64-byte frame for the firmware
+ *  colMap[x + 8y] = board column 0..63 (= byte*8 + bit inside a layer)
+ *  layerMap[z]    = board layer 0..7 (P2.n)
+ * --------------------------------------------------------------------- */
+let calib = loadCalib();
+function defaultCalib() {
+  return { colMap: Array.from({ length: 64 }, (_, i) => i), layerMap: [0, 1, 2, 3, 4, 5, 6, 7] };
+}
+function loadCalib() {
+  try {
+    const c = JSON.parse(localStorage.getItem("ledcube.calib"));
+    if (c && c.colMap.length === 64 && c.layerMap.length === 8) return c;
+  } catch (e) {}
+  return defaultCalib();
+}
+function saveCalib() { localStorage.setItem("ledcube.calib", JSON.stringify(calib)); }
+
+function toRaw(v) {
+  const raw = new Uint8Array(64);
+  for (let z = 0; z < 8; z++) {
+    const L = calib.layerMap[z] * 8;
+    for (let c = 0; c < 64; c++) {
+      if (v[c + 64 * z]) {
+        const n = calib.colMap[c];
+        raw[L + (n >> 3)] |= 1 << (n & 7);
+      }
+    }
+  }
+  return raw;
+}
+
+/* ---------------------------------------------------------------------
+ *  3D view (canvas, no libraries)
+ * --------------------------------------------------------------------- */
+const cv = $("view3d"), g = cv.getContext("2d");
+const cam = { yaw: -0.62, pitch: 0.42, zoom: 1 };
+let ledColor = localStorage.getItem("ledcube.color") || "#3fa9ff";
+$("ledColor").value = ledColor;
+let spriteOn = null;
+
+function makeSprite(color) {
+  const s = document.createElement("canvas"); s.width = s.height = 64;
+  const c = s.getContext("2d");
+  const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.18, color);
+  gr.addColorStop(0.45, color + "88"); gr.addColorStop(1, color + "00");
+  c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+  return s;
+}
+spriteOn = makeSprite(ledColor);
+
+function resize3d() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+  dirty3d = true;
+}
+window.addEventListener("resize", resize3d);
+
+/* world (cube units, centred) → screen */
+function projector() {
+  const W = cv.width, H = cv.height;
+  const scale = Math.min(W, H) / 13 * cam.zoom;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const D = 22;
+  return (x, y, z) => {
+    x -= 3.5; y -= 3.5; z -= 3.5;
+    const x1 = x * cy - y * sy, y1 = x * sy + y * cy;          // yaw about z
+    const y2 = y1 * cp + z * sp, z2 = -y1 * sp + z * cp;        // pitch about x
+    const f = D / (D + y2);
+    return { sx: W / 2 + x1 * scale * f, sy: H / 2 - z2 * scale * f, d: y2, f, scale };
+  };
+}
+
+function inSlice(x, y, z) { return (plane === "z" ? z : plane === "y" ? y : x) === slice; }
+
+function draw3d() {
+  const v = displayVox();
+  const P = projector();
+  g.fillStyle = "#0b0d11"; g.fillRect(0, 0, cv.width, cv.height);
+
+  // cube outline
+  const corners = [];
+  for (let i = 0; i < 8; i++) corners.push(P(i & 1 ? 7.5 : -0.5, i & 2 ? 7.5 : -0.5, i & 4 ? 7.5 : -0.5));
+  g.strokeStyle = "#2a3140"; g.lineWidth = 1;
+  [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]].forEach(([a, b]) => {
+    g.beginPath(); g.moveTo(corners[a].sx, corners[a].sy); g.lineTo(corners[b].sx, corners[b].sy); g.stroke();
+  });
+
+  // voxels, far → near
+  const list = [];
+  for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const p = P(x, y, z); p.i = idx(x, y, z); p.s = !viewPlaying() && inSlice(x, y, z); list.push(p);
+  }
+  list.sort((a, b) => b.d - a.d);
+  for (const p of list) {
+    const r = p.scale * p.f;
+    if (v[p.i]) {
+      const s = r * 0.6;                       // glow radius: a bit over half the LED pitch
+      g.drawImage(spriteOn, p.sx - s, p.sy - s, 2 * s, 2 * s);
+    } else {
+      g.fillStyle = p.s ? "#4a5a75" : "#262c38";
+      g.beginPath(); g.arc(p.sx, p.sy, r * (p.s ? 0.11 : 0.07), 0, 6.283); g.fill();
+    }
+  }
+  // FRONT label under the front edge (drawn last so LEDs never hide it)
+  const fl = P(3.5, -1.6, -1.2);
+  g.fillStyle = "#56607a"; g.font = `${Math.round(11 * (window.devicePixelRatio || 1))}px system-ui`;
+  g.textAlign = "center"; g.fillText("FRONT", fl.sx, fl.sy);
+}
+
+/* drag to orbit, wheel to zoom, click to toggle a voxel in the active slice */
+let drag = null;
+const touches = new Map();               // active pointers, for two-finger pinch zoom
+let pinch = null;
+const pinchDist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+cv.addEventListener("pointerdown", e => {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  cv.setPointerCapture(e.pointerId);
+  if (touches.size === 2) { pinch = { d: pinchDist(), zoom: cam.zoom }; if (drag) drag.moved = true; return; }
+  drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false };
+  cv.style.cursor = "grabbing";
+});
+cv.addEventListener("pointermove", e => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size === 2) { cam.zoom = clamp(pinch.zoom * pinchDist() / pinch.d, 0.4, 3); dirty3d = true; return; }
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  if (drag.moved) {
+    cam.yaw = drag.yaw + dx * 0.01;                       // cube follows the mouse
+    cam.pitch = clamp(drag.pitch - dy * 0.01, -1.5, 1.5);
+    dirty3d = true;
+  }
+});
+function endPointer(e) {
+  touches.delete(e.pointerId);
+  if (pinch) { if (touches.size < 2) pinch = null; drag = null; return; }   // no toggle after a pinch
+  cv.style.cursor = "grab";
+  if (e.type === "pointerup" && drag && !drag.moved && !viewPlaying()) clickVoxel(e);
+  drag = null;
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.zoom = clamp(cam.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 0.4, 3); dirty3d = true;
+}, { passive: false });
+$("btnResetView").onclick = () => { cam.yaw = -0.62; cam.pitch = 0.42; cam.zoom = 1; dirty3d = true; };
+$("ledColor").oninput = e => {
+  ledColor = e.target.value; spriteOn = makeSprite(ledColor);
+  localStorage.setItem("ledcube.color", ledColor); dirty3d = true; buildStrip();
+};
+
+function clickVoxel(e) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const mx = (e.clientX - r.left) * dpr, my = (e.clientY - r.top) * dpr;
+  const P = projector();
+  let best = null, bd = 1e9;
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+    const [x, y, z] = plane === "z" ? [a, b, slice] : plane === "y" ? [a, slice, b] : [slice, a, b];
+    const p = P(x, y, z), d = Math.hypot(p.sx - mx, p.sy - my);
+    if (d < bd) { bd = d; best = { x, y, z, r: p.scale * p.f }; }
+  }
+  if (best && bd < best.r * 0.5) {
+    editFrame(v => { const i = idx(best.x, best.y, best.z); v[i] = v[i] ? 0 : 1; });
+  }
+}
+
+/* ---------------------------------------------------------------------
+ *  2D slice editor
+ * --------------------------------------------------------------------- */
+const gc = $("grid"), gg = gc.getContext("2d");
+const CELL = 40;
+/* grid column c (left→right), row r (top→bottom) → voxel */
+function gridXYZ(c, r) {
+  if (plane === "z") return [c, 7 - r, slice];      // top view, front at the bottom
+  if (plane === "y") return [c, slice, 7 - r];      // front view
+  return [slice, c, 7 - r];                         // seen from the right side
+}
+function drawGrid() {
+  const v = frames[cur].v;
+  const onion = $("chkOnion").checked && cur > 0 ? frames[cur - 1].v : null;
+  gg.fillStyle = "#0b0d11"; gg.fillRect(0, 0, gc.width, gc.height);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const i = idx(...gridXYZ(c, r));
+    const x0 = c * CELL, y0 = r * CELL;
+    gg.fillStyle = v[i] ? ledColor : onion && onion[i] ? "#2b3a4e" : "#1b1f27";
+    gg.beginPath(); gg.roundRect(x0 + 3, y0 + 3, CELL - 6, CELL - 6, 6); gg.fill();
+    if (v[i]) { gg.fillStyle = "#ffffff55"; gg.beginPath(); gg.arc(x0 + CELL / 2, y0 + CELL / 2, 5, 0, 6.283); gg.fill(); }
+  }
+  const names = { z: "Layer", y: "Front slice", x: "Side slice" };
+  const where = { z: "1 = bottom", y: "1 = front", x: "1 = left" };
+  $("sliceLabel").textContent = `${names[plane]} ${slice + 1}/8 (${where[plane]})`;
+  updateCopyButtons();
+  $("gridHint").textContent = {
+    z: "Top view: the front of the cube is at the bottom of the grid.",
+    y: "Front view: as seen from the front.",
+    x: "Side view: as seen from the right side (front is on the left)."
+  }[plane];
+}
+let paint = null;
+function gridCell(e) {
+  const r = gc.getBoundingClientRect();
+  const c = Math.floor((e.clientX - r.left) / r.width * 8), w = Math.floor((e.clientY - r.top) / r.height * 8);
+  return c >= 0 && c < 8 && w >= 0 && w < 8 ? [c, w] : null;
+}
+gc.addEventListener("pointerdown", e => {
+  const cell = gridCell(e); if (!cell) return;
+  gc.setPointerCapture(e.pointerId);
+  pushUndo();
+  frames[cur] = { v: frames[cur].v.slice(), d: frames[cur].d };
+  const i = idx(...gridXYZ(...cell));
+  paint = frames[cur].v[i] ? 0 : 1;                 // first cell decides paint or erase
+  frames[cur].v[i] = paint;
+  stopPlay(false); dirty3d = true; drawGrid();
+});
+gc.addEventListener("pointermove", e => {
+  if (paint === null) return;
+  const cell = gridCell(e); if (!cell) return;
+  const i = idx(...gridXYZ(...cell));
+  if (frames[cur].v[i] !== paint) { frames[cur].v[i] = paint; dirty3d = true; drawGrid(); }
+});
+gc.addEventListener("pointerup", () => {
+  if (paint === null) return;
+  paint = null; refreshCard(cur); updateInfo(); autosave();
+});
+
+$("planeSeg").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  plane = b.dataset.plane;
+  [...$("planeSeg").children].forEach(x => x.classList.toggle("on", x === b));
+  dirty3d = true; drawGrid();
+};
+$("sliceSlider").oninput = e => { slice = +e.target.value; dirty3d = true; drawGrid(); };
+$("chkOnion").onchange = drawGrid;
+function setSlice(k) { slice = k; $("sliceSlider").value = k; dirty3d = true; drawGrid(); }
+
+/* ---------------------------------------------------------------------
+ *  Frame operations
+ * --------------------------------------------------------------------- */
+function shiftVox(v, dx, dy, dz, wrap) {
+  const o = blank();
+  for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    if (!v[idx(x, y, z)]) continue;
+    let X = x + dx, Y = y + dy, Z = z + dz;
+    if (wrap) { X = (X + 8) % 8; Y = (Y + 8) % 8; Z = (Z + 8) % 8; }
+    if (inside(X, Y, Z)) o[idx(X, Y, Z)] = 1;
+  }
+  return o;
+}
+function mapVox(v, fn) {            // fn(x,y,z) → source [x,y,z]
+  const o = blank();
+  for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+    o[idx(x, y, z)] = v[idx(...fn(x, y, z))];
+  return o;
+}
+const rot90 = v => mapVox(v, (x, y, z) => [7 - y, x, z]);   // clockwise seen from above
+
+const ops = {
+  clear: () => blank(),
+  fill: () => new Uint8Array(512).fill(1),
+  invert: v => v.map(b => b ? 0 : 1),
+  rot: v => rot90(v),
+  mirX: v => mapVox(v, (x, y, z) => [7 - x, y, z]),
+  mirY: v => mapVox(v, (x, y, z) => [x, 7 - y, z]),
+  mirZ: v => mapVox(v, (x, y, z) => [x, y, 7 - z]),
+  sliceClear: v => { forSlice(slice, (i) => v[i] = 0); },
+  sliceFill: v => { forSlice(slice, (i) => v[i] = 1); },
+  sliceCopyAll: v => { for (let k = 0; k < 8; k++) if (k !== slice) copySlice(v, slice, k); },
+};
+function forSlice(k, fn) {
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+    const [x, y, z] = plane === "z" ? [a, b, k] : plane === "y" ? [a, k, b] : [k, a, b];
+    fn(idx(x, y, z), a, b);
+  }
+}
+function copySlice(v, from, to) {
+  const tmp = []; forSlice(from, i => tmp.push(v[i]));
+  let n = 0; forSlice(to, i => v[i] = tmp[n++]);
+}
+document.querySelectorAll("[data-op]").forEach(b => b.onclick = () => {
+  const op = ops[b.dataset.op];
+  editFrame(op);
+});
+/* Copy the slice one step in a direction, then move to it (direction names per view) */
+const COPY_DIRS = {
+  z: [["Copy ↓ Down", -1, "Copy this layer onto the one below"], ["Copy ↑ Up", 1, "Copy this layer onto the one above"]],
+  y: [["Copy → Back", 1, "Copy this slice onto the one behind it"], ["Copy ← Forward", -1, "Copy this slice onto the one in front of it"]],
+  x: [["Copy → Right", 1, "Copy this slice onto the one to its right"], ["Copy ← Left", -1, "Copy this slice onto the one to its left"]],
+};
+function updateCopyButtons() {
+  ["btnCopyA", "btnCopyB"].forEach((id, k) => {
+    const [label, dir, tip] = COPY_DIRS[plane][k], b = $(id);
+    b.textContent = label; b.title = tip; b.dataset.dir = dir;
+    b.disabled = slice + dir < 0 || slice + dir > 7;
+  });
+}
+document.querySelectorAll(".copyDir").forEach(b => b.onclick = () => {
+  const to = slice + +b.dataset.dir;
+  if (to < 0 || to > 7) return;
+  editFrame(v => { copySlice(v, slice, to); });
+  setSlice(to);
+});
+document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => {
+  const [dx, dy, dz] = b.dataset.shift.split(",").map(Number);
+  editFrame(v => shiftVox(v, dx, dy, dz, $("chkWrap").checked));
+});
+$("btnMotion").onclick = () => {
+  const n = clamp(+$("motionSteps").value | 0, 1, 200), dir = $("motionDir").value;
+  const out = []; let v = frames[cur].v;
+  for (let k = 0; k < n; k++) {
+    v = dir === "rot" ? rot90(v) : shiftVox(v, ...dir.split(",").map(Number), $("chkWrap").checked);
+    out.push({ v, d: frames[cur].d });
+  }
+  pushUndo();
+  frames.splice(cur + 1, 0, ...out);
+  changed(true);
+  toast(`Added ${n} frames`);
+};
+$("frameDur").onchange = e => {                 // applies to every selected frame
+  const d = clamp(Math.round(+e.target.value) || DEFAULT_MS, 1, 65535);
+  pushUndo();
+  const list = selList();
+  list.forEach(i => frames[i] = { v: frames[i].v, d });
+  if (list.length > 1) changed(true, true); else changed(false);
+};
+$("btnDurAll").onclick = () => {
+  const d = frames[cur].d;
+  pushUndo(); frames = frames.map(f => ({ v: f.v, d })); changed(true);
+  toast(`All frames: ${d} ms`);
+};
+
+/* ---------------------------------------------------------------------
+ *  Timeline
+ * --------------------------------------------------------------------- */
+const thumbCache = new WeakMap();
+function thumb(f) {
+  let t = thumbCache.get(f);
+  if (t) return t;
+  t = document.createElement("canvas"); t.width = t.height = 8;
+  const c = t.getContext("2d"), img = c.createImageData(8, 8);
+  const rgb = [1, 3, 5].map(k => parseInt(ledColor.slice(k, k + 2), 16));
+  for (let z = 0; z < 8; z++) for (let x = 0; x < 8; x++) {        // front view: x across, z up
+    let n = 0; for (let y = 0; y < 8; y++) n += f.v[idx(x, y, z)];
+    const p = ((7 - z) * 8 + x) * 4, a = n ? 0.45 + 0.55 * n / 8 : 0;
+    img.data[p] = 20 + rgb[0] * a; img.data[p + 1] = 23 + rgb[1] * a; img.data[p + 2] = 30 + rgb[2] * a; img.data[p + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  thumbCache.set(f, t);
+  return t;
+}
+function cardHTML(i) {
+  return `<canvas width="8" height="8"></canvas>${i + 1}<br>${frames[i].d}ms`;
+}
+function buildStrip() {
+  const s = $("strip"); s.innerHTML = "";
+  frames.forEach((f, i) => {
+    const d = document.createElement("div"); d.className = "fcard"; d.dataset.i = i; d.draggable = true;
+    d.innerHTML = cardHTML(i);
+    d.querySelector("canvas").getContext("2d").drawImage(thumb(f), 0, 0);
+    s.appendChild(d);
+  });
+  markCurrent();
+}
+function refreshCard(i) {
+  const d = $("strip").children[i]; if (!d) return buildStrip();
+  thumbCache.delete(frames[i]);
+  d.innerHTML = cardHTML(i);
+  d.querySelector("canvas").getContext("2d").drawImage(thumb(frames[i]), 0, 0);
+}
+function markCurrent() {
+  const s = $("strip");
+  [...s.children].forEach((c, i) => { c.classList.toggle("sel", sel.has(i)); c.classList.toggle("cur", i === cur); });
+  const c = s.children[cur];
+  if (c) {                                   // keep the current card visible
+    c.classList.add("cur");
+    if (c.offsetLeft < s.scrollLeft) s.scrollLeft = c.offsetLeft - 4;
+    else if (c.offsetLeft + c.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollLeft = c.offsetLeft + c.offsetWidth - s.clientWidth + 4;
+  }
+  $("frameDur").value = frames[cur].d;
+  $("durLabel").textContent = sel.size > 1 ? `${sel.size} selected frames` : "This frame";
+}
+/* click = select one, Ctrl+click = add/remove, Shift+click = range */
+$("strip").onclick = e => {
+  const c = e.target.closest(".fcard"); if (!c) return;
+  stopPlay(false);
+  const i = +c.dataset.i;
+  if (e.shiftKey) {
+    sel = new Set(); for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) sel.add(k);
+    cur = i;
+  } else if (e.ctrlKey || e.metaKey) {
+    if (sel.has(i) && sel.size > 1) { sel.delete(i); if (cur === i) cur = selList().pop(); }
+    else { sel.add(i); cur = i; }
+    anchor = i;
+  } else { sel = new Set([i]); cur = anchor = i; }
+  refreshSel();
+};
+function select(i, extend = false) {
+  cur = clamp(i, 0, frames.length - 1);
+  if (extend) { sel = new Set(); for (let k = Math.min(anchor, cur); k <= Math.max(anchor, cur); k++) sel.add(k); }
+  else { sel = new Set([cur]); anchor = cur; }
+  refreshSel();
+}
+function refreshSel() { dirty3d = true; markCurrent(); drawGrid(); updateInfo(); }
+function selList() { return [...sel].filter(i => i < frames.length).sort((a, b) => a - b); }
+
+/* clipboard: kept in localStorage so it also pastes into another project or window */
+function copySel() {
+  const list = selList();
+  localStorage.setItem("ledcube.clip", JSON.stringify(list.map(i => ({ d: frames[i].d, v: pack(frames[i].v) }))));
+  updatePasteBtn();
+  toast(`Copied ${list.length} frame${list.length > 1 ? "s" : ""}`);
+}
+function clipFrames() {
+  try { return JSON.parse(localStorage.getItem("ledcube.clip") || "[]").map(f => ({ d: f.d, v: unpack(f.v) })); }
+  catch (e) { return []; }
+}
+function updatePasteBtn() {
+  const n = clipFrames().length;
+  $("btnPaste").disabled = !n; $("btnPaste").title = n ? `Paste ${n} frame(s) after the current frame` : "Nothing copied yet";
+}
+function pasteClip() {
+  const list = clipFrames(); if (!list.length) return;
+  pushUndo();
+  frames.splice(cur + 1, 0, ...list);
+  sel = new Set(list.map((_, k) => cur + 1 + k)); cur = cur + 1; anchor = cur;
+  changed(true, true);
+  toast(`Pasted ${list.length} frame${list.length > 1 ? "s" : ""}`);
+}
+function deleteSel() {
+  const list = selList();
+  pushUndo();
+  if (list.length >= frames.length) frames = [{ v: blank(), d: DEFAULT_MS }];
+  else for (let k = list.length - 1; k >= 0; k--) frames.splice(list[k], 1);
+  cur = Math.min(list[0], frames.length - 1);
+  changed(true);
+}
+function duplicateSel() {
+  const list = selList(), copies = list.map(i => ({ v: frames[i].v, d: frames[i].d }));
+  const at = list[list.length - 1] + 1;
+  pushUndo();
+  frames.splice(at, 0, ...copies);
+  sel = new Set(copies.map((_, k) => at + k)); cur = anchor = at;
+  changed(true, true);
+}
+/* rebuild the frame list from items {f, s (selected), c (current)} */
+function applyItems(items) {
+  frames = items.map(x => x.f); sel = new Set();
+  items.forEach((x, i) => { if (x.s) sel.add(i); if (x.c) cur = i; });
+  changed(true, true);
+}
+function moveSel(dir) {                       // each selected frame hops over its unselected neighbour
+  const items = frames.map((f, i) => ({ f, s: sel.has(i), c: i === cur }));
+  let moved = false;
+  if (dir < 0) { for (let i = 1; i < items.length; i++) if (items[i].s && !items[i - 1].s) { [items[i - 1], items[i]] = [items[i], items[i - 1]]; moved = true; } }
+  else { for (let i = items.length - 2; i >= 0; i--) if (items[i].s && !items[i + 1].s) { [items[i], items[i + 1]] = [items[i + 1], items[i]]; moved = true; } }
+  if (!moved) return;
+  pushUndo(); applyItems(items);
+}
+function moveSelTo(pos) {                     // drag and drop: insert the selection before index pos
+  const items = frames.map((f, i) => ({ f, s: sel.has(i), c: i === cur }));
+  const picked = items.filter(x => x.s), rest = items.filter(x => !x.s);
+  const before = items.slice(0, pos).filter(x => !x.s).length;
+  rest.splice(before, 0, ...picked);
+  if (rest.every((x, i) => x === items[i])) return;
+  pushUndo(); applyItems(rest);
+}
+let dragging = false;
+function clearDropMarks() { $("strip").querySelectorAll(".dropL,.dropR").forEach(c => c.classList.remove("dropL", "dropR")); }
+function dropSide(e, c) { const r = c.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? "L" : "R"; }
+$("strip").addEventListener("dragstart", e => {
+  const c = e.target.closest(".fcard"); if (!c) return;
+  const i = +c.dataset.i;
+  if (!sel.has(i)) { sel = new Set([i]); cur = anchor = i; refreshSel(); }
+  dragging = true; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "frames");
+});
+$("strip").addEventListener("dragover", e => {
+  const c = e.target.closest(".fcard"); if (!dragging || !c) return;
+  e.preventDefault(); clearDropMarks(); c.classList.add("drop" + dropSide(e, c));
+});
+$("strip").addEventListener("drop", e => {
+  const c = e.target.closest(".fcard"); if (!dragging || !c) return;
+  e.preventDefault(); clearDropMarks(); dragging = false;
+  moveSelTo(+c.dataset.i + (dropSide(e, c) === "R" ? 1 : 0));
+});
+$("strip").addEventListener("dragend", () => { dragging = false; clearDropMarks(); });
+function updateInfo() {
+  const total = frames.reduce((a, f) => a + f.d, 0);
+  $("tlInfo").textContent = `Frame ${cur + 1} / ${frames.length}` + (sel.size > 1 ? ` · ${sel.size} selected` : "")
+    + ` · ${(total / 1000).toFixed(1)} s total`;
+  let on = 0; const v = displayVox(); for (let i = 0; i < 512; i++) on += v[i];
+  $("viewInfo").innerHTML = music.running ? `<b>Music</b> · ${on} LEDs on`
+    : preview ? `<b>Preview</b> · frame ${playIdx + 1}/${preview.length} (not in timeline)`
+    : `<b>Frame ${cur + 1}</b> / ${frames.length} · ${frames[cur].d} ms · ${on} LEDs on`;
+  updateExportInfo();
+}
+
+$("btnFirst").onclick = () => { stopPlay(false); select(0); };
+$("btnLast").onclick = () => { stopPlay(false); select(frames.length - 1); };
+$("btnPrev").onclick = () => { stopPlay(false); select(cur - 1); };
+$("btnNext").onclick = () => { stopPlay(false); select(cur + 1); };
+$("btnNew").onclick = () => { pushUndo(); frames.splice(cur + 1, 0, { v: blank(), d: frames[cur].d }); cur++; changed(true); };
+$("btnDup").onclick = duplicateSel;
+$("btnDel").onclick = deleteSel;
+$("btnClearTl").onclick = () => {
+  if (frames.length === 1 && !frames[0].v.some(Boolean)) return;   // already empty
+  stopPlay(false); pushUndo();
+  frames = [{ v: blank(), d: DEFAULT_MS }]; cur = anchor = 0; sel = new Set([0]);
+  changed(true); toast("Timeline cleared. Ctrl+Z brings it back.");
+};
+$("btnCopy").onclick = copySel;
+$("btnCut").onclick = () => { copySel(); deleteSel(); };
+$("btnPaste").onclick = pasteClip;
+$("btnMoveL").onclick = () => moveSel(-1);
+$("btnMoveR").onclick = () => moveSel(1);
+$("btnUndo").onclick = undo;
+$("btnRedo").onclick = redo;
+
+/* ---------------------------------------------------------------------
+ *  Playback (timeline, or a preview sequence that is not in the timeline)
+ * --------------------------------------------------------------------- */
+let playing = false, preview = null, playIdx = 0, playT = 0;
+function viewPlaying() { return playing || music.running; }
+function play(seq) {
+  if (music.running) stopMusic();
+  preview = seq || null;
+  playIdx = preview ? 0 : cur;
+  playing = true; playT = performance.now();
+  $("btnPlay").textContent = "■ Stop";
+  dirty3d = true; updateInfo();
+}
+function stopPlay(redraw = true) {
+  if (!playing) return;
+  playing = false; preview = null;
+  $("btnPlay").textContent = "▶ Play";
+  dirty3d = true;
+  if (redraw) { markCurrent(); drawGrid(); updateInfo(); }
+}
+$("btnPlay").onclick = () => playing ? stopPlay() : play(null);
+function playStep(now) {
+  const seq = preview || frames;
+  if (now - playT < seq[playIdx].d) return;
+  playT = now;
+  playIdx++;
+  if (playIdx >= seq.length) {
+    if (preview && preview.once) { stopPlay(); return; }
+    playIdx = 0;
+  }
+  if (!preview) { cur = anchor = playIdx; sel = new Set([cur]); markCurrent(); }
+  dirty3d = true; updateInfo();
+}
+function displayVox() {
+  if (music.running) return music.vox;
+  if (playing) return (preview || frames)[playIdx].v;
+  return frames[cur].v;
+}
+
+/* ---------------------------------------------------------------------
+ *  Effect generators. Each returns [{v, d}, ...]
+ * --------------------------------------------------------------------- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = n => Math.floor(Math.random() * n);
+const EFFECTS = [
+  { id: "rain", name: "Rain", desc: "Drops fall from the top layer.",
+    params: [["frames", "Frames", 8, 200, 1, 64], ["density", "Drops / frame", 0.2, 4, 0.1, 1.2], ["trail", "Trail", 1, 4, 1, 1], ["ms", "Frame ms", 20, 300, 10, 70]],
+    gen(p) {
+      let drops = []; const out = [];
+      for (let t = -8; t < p.frames; t++) {           // pre-roll so frame 1 is already raining
+        drops.forEach(d => d.z--); drops = drops.filter(d => d.z + p.trail > 0);
+        let n = Math.floor(p.density + Math.random());
+        while (n--) drops.push({ x: ri(8), y: ri(8), z: 7 });
+        if (t < 0) continue;
+        const v = blank();
+        drops.forEach(d => { for (let k = 0; k < p.trail; k++) setV(v, d.x, d.y, d.z + k); });
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "wave", name: "Sine wave", desc: "A rolling surface. Loops seamlessly.",
+    params: [["period", "Frames per cycle", 8, 64, 1, 24], ["cycles", "Cycles", 1, 10, 1, 3], ["wl", "Wavelength", 4, 20, 1, 10], ["angle", "Direction °", 0, 90, 45, 45], ["solid", "Solid below (0/1)", 0, 1, 1, 0], ["ms", "Frame ms", 20, 300, 10, 50]],
+    gen(p) {
+      const out = [], a = p.angle * Math.PI / 180;
+      for (let t = 0; t < p.period * p.cycles; t++) {
+        const v = blank();
+        for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+          const s = (x * Math.cos(a) + y * Math.sin(a)) / p.wl;
+          const zt = Math.round(3.5 + 3.5 * Math.sin(2 * Math.PI * (s - t / p.period)));
+          if (p.solid) for (let z = 0; z <= zt; z++) setV(v, x, y, z); else setV(v, x, y, zt);
+        }
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "ripple", name: "Ripple", desc: "Rings spread from the centre like a drop in water.",
+    params: [["period", "Frames per cycle", 8, 64, 1, 20], ["cycles", "Cycles", 1, 10, 1, 3], ["wl", "Ring spacing", 2, 12, 0.5, 5], ["ms", "Frame ms", 20, 300, 10, 50]],
+    gen(p) {
+      const out = [];
+      for (let t = 0; t < p.period * p.cycles; t++) {
+        const v = blank();
+        for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+          const r = Math.hypot(x - 3.5, y - 3.5);
+          setV(v, x, y, 3.5 + 3.4 * Math.sin(2 * Math.PI * (r / p.wl - t / p.period)) * Math.max(0.35, 1 - r / 7));
+        }
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "spin", name: "Spinning plane", desc: "A plane turns about the ticked axes. Tick more than one to make it tumble.",
+    params: [["ax", "Spin about X (left–right)", "check", 0], ["ay", "Spin about Y (front–back)", "check", 0], ["az", "Spin about Z (vertical)", "check", 1],
+             ["period", "Frames per turn", 8, 64, 1, 24], ["turns", "Turns", 1, 10, 1, 3], ["thick", "Thickness", 0.4, 1.5, 0.1, 0.6], ["ms", "Frame ms", 20, 300, 10, 40]],
+    gen(p) {
+      const out = [];
+      const axes = [p.ax && "x", p.ay && "y", p.az && "z"].filter(Boolean);
+      if (!axes.length) axes.push("z");
+      // the plane's normal before turning: perpendicular to the spin axis when there is only one
+      const n0 = axes.length === 1 && axes[0] === "y" ? [0, 0, 1] : [0, 1, 0];
+      const rot = (v, a, th) => {
+        const c = Math.cos(th), s = Math.sin(th), [x, y, z] = v;
+        return a === "x" ? [x, c * y - s * z, s * y + c * z] : a === "y" ? [c * x + s * z, y, -s * x + c * z] : [c * x - s * y, s * x + c * y, z];
+      };
+      for (let t = 0; t < p.period * p.turns; t++) {
+        const th = Math.PI * t / p.period;             // half a turn per period: the plane looks the same after 180 deg
+        let n = n0; for (const a of axes) n = rot(n, a, th);
+        const v = blank();
+        for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+          if (Math.abs(n[0] * (x - 3.5) + n[1] * (y - 3.5) + n[2] * (z - 3.5)) < p.thick) v[idx(x, y, z)] = 1;
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "ball", name: "Bouncing ball", desc: "A sphere bounces off the walls.",
+    params: [["frames", "Frames", 20, 400, 1, 120], ["radius", "Radius", 0.8, 3.5, 0.1, 1.6], ["hollow", "Hollow (0/1)", 0, 1, 1, 0], ["speed", "Speed", 0.1, 1, 0.05, 0.35], ["ms", "Frame ms", 20, 300, 10, 40]],
+    gen(p) {
+      const out = [], R = p.radius, lo = R - 0.5, hi = 7.5 - R;
+      let pos = [rnd(lo, hi), rnd(lo, hi), rnd(lo, hi)], vel = [p.speed, p.speed * 0.71, p.speed * 0.53];
+      for (let t = 0; t < p.frames; t++) {
+        const v = blank();
+        for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          const d = Math.hypot(x - pos[0], y - pos[1], z - pos[2]);
+          if (p.hollow ? Math.abs(d - R) < 0.55 : d <= R + 0.15) v[idx(x, y, z)] = 1;
+        }
+        out.push({ v, d: p.ms });
+        for (let k = 0; k < 3; k++) {
+          pos[k] += vel[k];
+          if (pos[k] < lo || pos[k] > hi) { vel[k] = -vel[k]; pos[k] = clamp(pos[k], lo, hi); }
+        }
+      }
+      return out;
+    } },
+  { id: "sweep", name: "Plane sweep / fill", desc: "A plane sweeps through, or the cube fills and empties.",
+    params: [["axis", "Axis (0=up 1=back 2=right)", 0, 2, 1, 0], ["fill", "Fill (0/1)", 0, 1, 1, 0], ["reps", "Repeats", 1, 10, 1, 2], ["ms", "Frame ms", 20, 400, 10, 80]],
+    gen(p) {
+      const out = [];
+      const plane = (v, k) => { for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++)
+        setV(v, ...(p.axis === 0 ? [a, b, k] : p.axis === 1 ? [a, k, b] : [k, a, b])); };
+      for (let r = 0; r < p.reps; r++) {
+        const seq = p.fill ? [...Array(16).keys()] : [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1];
+        for (const s of seq) {
+          const v = blank();
+          if (!p.fill) plane(v, s);
+          else if (s < 8) { for (let k = 0; k <= s; k++) plane(v, k); }
+          else { for (let k = s - 7; k < 8; k++) plane(v, k); }
+          out.push({ v, d: p.ms });
+        }
+      }
+      return out;
+    } },
+  { id: "box", name: "Box grow", desc: "Cube outlines grow from the centre and shrink back.",
+    params: [["reps", "Repeats", 1, 10, 1, 3], ["edges", "Edges only (0/1)", 0, 1, 1, 1], ["ms", "Frame ms", 20, 400, 10, 90]],
+    gen(p) {
+      const out = [], sizes = [0, 1, 2, 3, 2, 1];
+      for (let r = 0; r < p.reps; r++) for (const s of sizes) {
+        const v = blank(), a = 3 - s, b = 4 + s;
+        for (let z = a; z <= b; z++) for (let y = a; y <= b; y++) for (let x = a; x <= b; x++) {
+          const ends = (x === a || x === b) + (y === a || y === b) + (z === a || z === b);
+          if (ends >= (p.edges ? 2 : 1)) setV(v, x, y, z);
+        }
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "pulse", name: "Pulse sphere", desc: "A hollow sphere breathes in and out.",
+    params: [["period", "Frames per pulse", 6, 40, 1, 16], ["reps", "Pulses", 1, 10, 1, 3], ["ms", "Frame ms", 20, 300, 10, 50]],
+    gen(p) {
+      const out = [];
+      for (let t = 0; t < p.period * p.reps; t++) {
+        const R = 0.6 + 4.4 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / p.period)), v = blank();
+        for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+          if (Math.abs(Math.hypot(x - 3.5, y - 3.5, z - 3.5) - R) < 0.6) v[idx(x, y, z)] = 1;
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "helix", name: "Helix", desc: "Twisting strands that climb the cube.",
+    params: [["strands", "Strands", 1, 4, 1, 2], ["twist", "Turns over height", 0.25, 2, 0.25, 0.75], ["period", "Frames per turn", 8, 64, 1, 24], ["turns", "Turns", 1, 10, 1, 3], ["ms", "Frame ms", 20, 300, 10, 40]],
+    gen(p) {
+      const out = [];
+      for (let t = 0; t < p.period * p.turns; t++) {
+        const v = blank();
+        for (let z = 0; z < 8; z++) for (let s = 0; s < p.strands; s++) {
+          const a = 2 * Math.PI * (z / 8 * p.twist + t / p.period + s / p.strands);
+          setV(v, 3.5 + 3.5 * Math.cos(a), 3.5 + 3.5 * Math.sin(a), z);
+          setV(v, 3.5 + 2.2 * Math.cos(a), 3.5 + 2.2 * Math.sin(a), z);
+        }
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "fireworks", name: "Fireworks", desc: "Rockets launch, burst and fall.",
+    params: [["frames", "Frames", 30, 400, 1, 120], ["rate", "Rockets / 10 frames", 0.5, 5, 0.5, 1.5], ["ms", "Frame ms", 20, 200, 10, 50]],
+    gen(p) {
+      const out = [], parts = [];
+      for (let t = 0; t < p.frames; t++) {
+        if (Math.random() < p.rate / 10) parts.push({ rocket: true, x: rnd(1.5, 5.5), y: rnd(1.5, 5.5), z: 0, top: rnd(4.5, 7) });
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const q = parts[i];
+          if (q.rocket) {
+            q.z += 0.9;
+            if (q.z >= q.top) {
+              parts.splice(i, 1);
+              for (let k = 0; k < 22; k++) {
+                const th = rnd(0, 6.283), ph = Math.acos(rnd(-1, 1)), sp = rnd(0.45, 0.8);
+                parts.push({ x: q.x, y: q.y, z: q.z, vx: sp * Math.sin(ph) * Math.cos(th), vy: sp * Math.sin(ph) * Math.sin(th), vz: sp * Math.cos(ph), life: ri(5) + 5 });
+              }
+            }
+          } else {
+            q.x += q.vx; q.y += q.vy; q.z += q.vz; q.vz -= 0.12; q.vx *= 0.9; q.vy *= 0.9;
+            if (--q.life <= 0 || q.z < 0) parts.splice(i, 1);
+          }
+        }
+        const v = blank(); parts.forEach(q => setV(v, q.x, q.y, q.z));
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "snake", name: "Snake", desc: "A worm wanders through the cube without crossing itself.",
+    params: [["frames", "Frames", 20, 600, 1, 150], ["len", "Length", 2, 30, 1, 8], ["ms", "Frame ms", 20, 300, 10, 70]],
+    gen(p) {
+      const out = [], dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+      let body = [[ri(8), ri(8), ri(8)]], dir = dirs[0];
+      for (let t = 0; t < p.frames; t++) {
+        const h = body[0];
+        const free = d => { const n = [h[0] + d[0], h[1] + d[1], h[2] + d[2]];
+          return inside(...n) && !body.some(b => b[0] === n[0] && b[1] === n[1] && b[2] === n[2]); };
+        let opts = dirs.filter(free);
+        if (opts.length) {
+          if (!(free(dir) && Math.random() < 0.7)) dir = opts[ri(opts.length)];
+          body.unshift([h[0] + dir[0], h[1] + dir[1], h[2] + dir[2]]);
+        } else body.unshift(body.pop());          // boxed in: reverse
+        while (body.length > p.len) body.pop();
+        const v = blank(); body.forEach(b => setV(v, ...b));
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+  { id: "sparkle", name: "Sparkle", desc: "Random LEDs twinkle.",
+    params: [["frames", "Frames", 8, 400, 1, 60], ["count", "LEDs / frame", 1, 80, 1, 16], ["ms", "Frame ms", 20, 300, 10, 60]],
+    gen(p) {
+      const out = [];
+      for (let t = 0; t < p.frames; t++) {
+        const v = blank(); for (let k = 0; k < p.count; k++) v[ri(512)] = 1;
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+];
+
+/* ---------------------------------------------------------------------
+ *  Screensaver effects: random, organic, non-repeating feel.
+ *  Same shape as EFFECTS; inserted after Snake: { id, name, desc, params, gen(p) -> [{v, d}] }
+ * --------------------------------------------------------------------- */
+const DIRS6 = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const key3 = (x, y, z) => x + 8 * y + 64 * z;
+
+
+const SCREENSAVER_FX = [
+  { id: "snakes", name: "Snakes", desc: "Several worms wander without touching each other.",
+    params: [["frames", "Frames", 20, 800, 1, 300], ["count", "Snakes", 2, 5, 1, 3], ["len", "Length", 3, 20, 1, 8], ["ms", "Frame ms", 20, 300, 10, 80]],
+    gen(p) {
+      const out = [], taken = new Set();
+      const snakes = [];
+      for (let s = 0; s < p.count; s++) {
+        let c; do c = [ri(8), ri(8), ri(8)]; while (taken.has(key3(...c)));
+        taken.add(key3(...c));
+        snakes.push({ body: [c], dir: DIRS6[ri(6)], len: Math.max(2, p.len + ri(5) - 2) });
+      }
+      for (let t = 0; t < p.frames; t++) {
+        for (const sn of snakes) {
+          const h = sn.body[0];
+          const nxt = d => [h[0] + d[0], h[1] + d[1], h[2] + d[2]];
+          const free = d => { const n = nxt(d); return inside(...n) && !taken.has(key3(...n)); };
+          const opts = DIRS6.filter(free);
+          if (opts.length) {
+            if (!(free(sn.dir) && Math.random() < 0.7)) sn.dir = opts[ri(opts.length)];
+            const n = nxt(sn.dir); sn.body.unshift(n); taken.add(key3(...n));
+          }
+          while (sn.body.length > sn.len) taken.delete(key3(...sn.body.pop()));
+          if (!opts.length) sn.body.reverse();          // boxed in: turn around
+        }
+        const v = blank(); snakes.forEach(sn => sn.body.forEach(b => setV(v, ...b)));
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+
+  { id: "swarm", name: "Firefly swarm", desc: "Points flock together, scatter and regroup somewhere else.",
+    params: [["frames", "Frames", 20, 800, 1, 300], ["count", "Fireflies", 4, 24, 1, 12], ["ms", "Frame ms", 20, 200, 10, 60]],
+    gen(p) {
+      const out = [], f = [];
+      for (let i = 0; i < p.count; i++) f.push({ x: rnd(0, 7), y: rnd(0, 7), z: rnd(0, 7), vx: rnd(-.3, .3), vy: rnd(-.3, .3), vz: rnd(-.3, .3) });
+      let goal = [rnd(1, 6), rnd(1, 6), rnd(1, 6)], scatter = 0;
+      for (let t = 0; t < p.frames; t++) {
+        if (Math.random() < 0.025) goal = [rnd(1, 6), rnd(1, 6), rnd(1, 6)];
+        if (scatter > 0) scatter--; else if (Math.random() < 0.012) scatter = 12;
+        const cx = f.reduce((a, q) => a + q.x, 0) / f.length, cy = f.reduce((a, q) => a + q.y, 0) / f.length, cz = f.reduce((a, q) => a + q.z, 0) / f.length;
+        for (const q of f) {
+          let ax = (goal[0] - q.x) * 0.012 + (cx - q.x) * 0.01, ay = (goal[1] - q.y) * 0.012 + (cy - q.y) * 0.01, az = (goal[2] - q.z) * 0.012 + (cz - q.z) * 0.01;
+          if (scatter) { ax = -ax * 3; ay = -ay * 3; az = -az * 3; }
+          for (const o of f) if (o !== q) {
+            const dx = q.x - o.x, dy = q.y - o.y, dz = q.z - o.z, d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < 1.2) { ax += dx * 0.06; ay += dy * 0.06; az += dz * 0.06; }
+          }
+          q.vx += ax + rnd(-.04, .04); q.vy += ay + rnd(-.04, .04); q.vz += az + rnd(-.04, .04);
+          const sp = Math.hypot(q.vx, q.vy, q.vz), k = sp > 0.45 ? 0.45 / sp : sp < 0.15 ? 0.15 / (sp || 1) : 1;
+          q.vx *= k; q.vy *= k; q.vz *= k;
+          q.x += q.vx; q.y += q.vy; q.z += q.vz;
+          for (const [a, b] of [["x", "vx"], ["y", "vy"], ["z", "vz"]]) if (q[a] < 0 || q[a] > 7) { q[a] = clamp(q[a], 0, 7); q[b] = -q[b]; }
+        }
+        const v = blank(); f.forEach(q => setV(v, q.x, q.y, q.z));
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+
+  { id: "matrix", name: "Matrix rain", desc: "Streaks drip down at random speeds with tails.",
+    params: [["frames", "Frames", 20, 600, 1, 160], ["density", "New streaks / frame", 0.2, 3, 0.1, 0.9], ["tail", "Max tail", 1, 6, 1, 4], ["ms", "Frame ms", 20, 200, 10, 60]],
+    gen(p) {
+      const out = []; let drops = [];
+      for (let t = -12; t < p.frames; t++) {
+        let n = Math.floor(p.density + Math.random());
+        while (n--) drops.push({ x: ri(8), y: ri(8), z: 7.4, sp: [0.34, 0.5, 0.5, 1][ri(4)], tail: 1 + ri(p.tail) });
+        drops.forEach(d => d.z -= d.sp);
+        drops = drops.filter(d => d.z + d.tail > -0.5);
+        if (t < 0) continue;
+        const v = blank();
+        drops.forEach(d => { for (let k = 0; k <= d.tail; k++) setV(v, d.x, d.y, Math.floor(d.z) + k); });
+        out.push({ v, d: p.ms });
+      }
+      return out;
+    } },
+
+  { id: "crystal", name: "Crystal growth", desc: "Wandering particles stick and grow a coral from the floor, then it crumbles.",
+    params: [["frames", "Frames", 40, 800, 1, 500], ["walkers", "Walkers", 1, 8, 1, 4], ["size", "Grow to (LEDs)", 20, 200, 5, 90], ["ms", "Frame ms", 20, 200, 10, 40]],
+    gen(p) {
+      const out = [];
+      let crystal, walkers;
+      const reset = () => { crystal = blank(); for (let k = 0; k < 3; k++) crystal[idx(ri(6) + 1, ri(6) + 1, 0)] = 1; walkers = []; };
+      const touching = (x, y, z) => DIRS6.some(([a, b, c]) => inside(x + a, y + b, z + c) && crystal[idx(x + a, y + b, z + c)]);
+      reset();
+      while (out.length < p.frames) {
+        while (walkers.length < p.walkers) walkers.push([ri(8), ri(8), 7]);
+        for (let i = walkers.length - 1; i >= 0; i--) {
+          const w = walkers[i];
+          const d = Math.random() < 0.35 ? [0, 0, -1] : DIRS6[ri(6)];            // drift down a little
+          const n = [clamp(w[0] + d[0], 0, 7), clamp(w[1] + d[1], 0, 7), clamp(w[2] + d[2], 0, 7)];
+          if (!crystal[idx(...n)]) walkers[i] = n;
+          if (touching(...walkers[i]) || walkers[i][2] === 0 && Math.random() < 0.05) { crystal[idx(...walkers[i])] = 1; walkers.splice(i, 1); }
+        }
+        const v = crystal.slice(); walkers.forEach(w => setV(v, ...w));
+        out.push({ v, d: p.ms });
+        const count = crystal.reduce((a, b) => a + b, 0);
+        let top = false; for (let i = 448; i < 512; i++) if (crystal[i]) top = true;
+        if (count >= p.size || top) {                     // hold, then crumble from the top down
+          for (let k = 0; k < 10; k++) out.push({ v: crystal.slice(), d: p.ms });
+          for (let z = 7; z >= 0; z--) for (let pass = 0; pass < 2; pass++) {
+            for (let i = 64 * z; i < 64 * z + 64; i++) if (crystal[i] && (pass || Math.random() < 0.5)) crystal[i] = 0;
+            out.push({ v: crystal.slice(), d: p.ms });
+          }
+          for (let k = 0; k < 6; k++) out.push({ v: blank(), d: p.ms });
+          reset();
+        }
+      }
+      return out.slice(0, p.frames);
+    } }
+];
+EFFECTS.splice(EFFECTS.findIndex(f => f.id === "snake") + 1, 0, ...SCREENSAVER_FX);
+
+/* ---------------------------------------------------------------------
+ *  Seamless loops: the last frame flows into the first, so a stored
+ *  animation does not show where it restarts.
+ * --------------------------------------------------------------------- */
+
+/* Particle systems (Rain, Matrix rain, Fireworks). The random "spawn schedule"
+ * is made once and repeats every N frames, and particles move without any
+ * randomness. The system is run through the schedule several times and the
+ * last N frames are kept: what is still falling at the end is exactly what
+ * the first frame shows. step() must not use Math.random. */
+function periodicSim(N, spawn, step, draw) {
+  const schedule = [];
+  for (let t = 0; t < N; t++) schedule.push(spawn(t));
+  const cycles = 1 + Math.ceil(64 / N);                 // warm-up longer than any particle lives
+  let parts = []; const out = [];
+  for (let t = 0; t < cycles * N; t++) {
+    parts = step(parts);
+    for (const q of schedule[t % N]) parts.push(JSON.parse(JSON.stringify(q)));
+    if (t >= (cycles - 1) * N) out.push(draw(parts));
+  }
+  return out;
+}
+
+/* Snakes on closed routes. Each snake follows a route of exactly N cells and
+ * is full length from the first frame, so there is no start or end to see.
+ * A cell is "visible" from its index i to i + len - 1 (wrapping at N); two
+ * route cells clash if they are the same cell and those spans overlap. */
+function loopSnakes(N, count, lens) {
+  const D6 = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  const add = (a, d) => [a[0] + d[0], a[1] + d[1], a[2] + d[2]];
+  const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  const mod = (a) => ((a % N) + N) % N;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const routes = lens.map(() => new Array(N).fill(null));
+    const occ = new Map();                               // cell key -> [[snake, index], ...]
+    const clash = (k, i, c) => {
+      for (const [j, i2] of occ.get(key3(...c)) || [])
+        if (mod(i2 - i) <= lens[k] - 1 || mod(i - i2) <= lens[j] - 1) return true;
+      return false;
+    };
+    const place = (k, i, c) => {
+      routes[k][i] = c; const kk = key3(...c);
+      if (!occ.has(kk)) occ.set(kk, []); occ.get(kk).push([k, i]);
+    };
+    const unplace = (k, i) => {
+      const c = routes[k][i], l = occ.get(key3(...c));
+      l.splice(l.findIndex(([a, b]) => a === k && b === i), 1); routes[k][i] = null;
+    };
+    // start cells, spread out
+    let ok = true;
+    for (let k = 0; k < count; k++) {
+      let c, tries = 0;
+      do c = [ri(8), ri(8), ri(8)]; while ((clash(k, 0, c) || routes.some((r, j) => j < k && dist(r[0], c) < 4)) && ++tries < 200);
+      if (tries >= 200) { ok = false; break; }
+      place(k, 0, c);
+    }
+    if (!ok) continue;
+    // free wandering for most of the loop, all snakes in step
+    const T = N - Math.max(16, 2 * Math.max(...lens) + 6);
+    const dirs = lens.map(() => D6[ri(6)]);
+    for (let i = 1; i < T && ok; i++) for (let k = 0; k < count; k++) {
+      const prev = routes[k][i - 1];
+      const opts = D6.filter(d => { const n = add(prev, d); return inside(...n) && !clash(k, i, n); });
+      if (!opts.length) { ok = false; break; }
+      if (!(opts.includes(dirs[k]) && Math.random() < 0.7)) dirs[k] = opts[ri(opts.length)];
+      place(k, i, add(prev, dirs[k]));
+    }
+    if (!ok) continue;
+    // close each route: exactly N - T more steps, ending next to its start cell
+    for (let k = 0; k < count && ok; k++) {
+      const goal = routes[k][0]; let budget = 40000;
+      const dfs = (i, prev, dir) => {
+        if (--budget < 0) return false;
+        if (i === N) return dist(prev, goal) === 1;
+        const left = N - i;                              // steps still to take, incl. this one
+        const opts = D6.filter(d => {
+          const n = add(prev, d), r = dist(n, goal);
+          // the last cell (index N-1) must sit next to the start cell: reachable, and the right parity
+          return inside(...n) && r >= 1 && r <= left && (left - r) % 2 === 0 && !clash(k, i, n);
+        });
+        // keep going straight sometimes, otherwise head roughly home
+        opts.sort((a, b) => (dist(add(prev, a), goal) - dist(add(prev, b), goal)) + rnd(-1.6, 1.6) - (a === dir ? 0.8 : 0) + (b === dir ? 0.8 : 0));
+        for (const d of opts) {
+          place(k, i, add(prev, d));
+          if (dfs(i + 1, routes[k][i], d)) return true;
+          unplace(k, i);
+        }
+        return false;
+      };
+      ok = dfs(T, routes[k][T - 1], dirs[k]);
+    }
+    if (!ok) continue;
+    const out = [];
+    for (let i = 0; i < N; i++) {
+      const v = blank();
+      routes.forEach((r, k) => { for (let e = 0; e < lens[k]; e++) setV(v, ...r[mod(i - e)]); });
+      out.push(v);
+    }
+    return out;
+  }
+  return null;                                           // no luck: caller falls back
+}
+
+/* smooth closed path through [0,7]: a few sines whose frequencies are whole
+ * numbers of cycles per loop, so it ends where it began */
+function loopPath(N, base, amp, freqs) {
+  const terms = freqs.map(f => [f, rnd(0, 6.283), rnd(0.5, 1)]);
+  const w = terms.reduce((a, t) => a + t[2], 0);
+  return t => base + amp * terms.reduce((a, [f, ph, a1]) => a + a1 * Math.sin(2 * Math.PI * f * t / N + ph), 0) / w;
+}
+
+/* seamless versions, keyed by effect id; used when "Seamless loop" is ticked */
+const LOOP_GEN = {
+  snake(p) {
+    const fr = loopSnakes(Math.max(p.frames, 2 * p.len + 20), 1, [p.len]);
+    return fr && fr.map(v => ({ v, d: p.ms }));
+  },
+  snakes(p) {
+    const lens = Array.from({ length: p.count }, () => Math.max(2, p.len + ri(5) - 2));
+    const fr = loopSnakes(Math.max(p.frames, 2 * Math.max(...lens) + 20), p.count, lens);
+    return fr && fr.map(v => ({ v, d: p.ms }));
+  },
+  rain(p) {
+    return periodicSim(p.frames,
+      () => { const l = []; let n = Math.floor(p.density + Math.random()); while (n--) l.push({ x: ri(8), y: ri(8), z: 7 }); return l; },
+      parts => { parts.forEach(d => d.z--); return parts.filter(d => d.z + p.trail > 0); },
+      parts => { const v = blank(); parts.forEach(d => { for (let k = 0; k < p.trail; k++) setV(v, d.x, d.y, d.z + k); }); return { v, d: p.ms }; });
+  },
+  matrix(p) {
+    return periodicSim(p.frames,
+      () => { const l = []; let n = Math.floor(p.density + Math.random());
+              while (n--) l.push({ x: ri(8), y: ri(8), z: 7.4, sp: [0.34, 0.5, 0.5, 1][ri(4)], tail: 1 + ri(p.tail) });
+              return l; },
+      parts => { parts.forEach(d => d.z -= d.sp); return parts.filter(d => d.z + d.tail > -0.5); },
+      parts => { const v = blank(); parts.forEach(d => { for (let k = 0; k <= d.tail; k++) setV(v, d.x, d.y, Math.floor(d.z) + k); }); return { v, d: p.ms }; });
+  },
+  fireworks(p) {
+    return periodicSim(p.frames,
+      () => {
+        if (!(Math.random() < p.rate / 10)) return [];
+        const sparks = [];                               // decided now, so every loop bursts the same way
+        for (let k = 0; k < 22; k++) {
+          const th = rnd(0, 6.283), ph = Math.acos(rnd(-1, 1)), sp = rnd(0.45, 0.8);
+          sparks.push({ vx: sp * Math.sin(ph) * Math.cos(th), vy: sp * Math.sin(ph) * Math.sin(th), vz: sp * Math.cos(ph), life: ri(5) + 5 });
+        }
+        return [{ rocket: true, x: rnd(1.5, 5.5), y: rnd(1.5, 5.5), z: 0, top: rnd(4.5, 7), sparks }];
+      },
+      parts => {
+        const next = [];
+        for (const q of parts) {
+          if (q.rocket) {
+            q.z += 0.9;
+            if (q.z >= q.top) q.sparks.forEach(s => next.push({ x: q.x, y: q.y, z: q.z, ...s }));
+            else next.push(q);
+          } else {
+            q.x += q.vx; q.y += q.vy; q.z += q.vz; q.vz -= 0.12; q.vx *= 0.9; q.vy *= 0.9;
+            if (--q.life > 0 && q.z >= 0) next.push(q);
+          }
+        }
+        return next;
+      },
+      parts => { const v = blank(); parts.forEach(q => setV(v, q.x, q.y, q.z)); return { v, d: p.ms }; });
+  },
+  swarm(p) {
+    const N = p.frames, out = [];
+    const cx = loopPath(N, 3.5, 2.6, [1, 2, 3]), cy = loopPath(N, 3.5, 2.6, [1, 2, 3]), cz = loopPath(N, 3.5, 2.4, [1, 2, 4]);
+    const qf = 2 + ri(3), qph = rnd(0, 6.283);           // scatter a few times per loop
+    const flies = Array.from({ length: p.count }, () => {
+      const f = () => 3 + ri(6);
+      return [loopPath(N, 0, 1.4, [f(), f()]), loopPath(N, 0, 1.4, [f(), f()]), loopPath(N, 0, 1.4, [f(), f()])];
+    });
+    for (let t = 0; t < N; t++) {
+      const spread = 1 + 1.6 * Math.max(0, Math.sin(2 * Math.PI * qf * t / N + qph)) ** 6;
+      const v = blank();
+      flies.forEach(([ox, oy, oz]) => setV(v, clamp(cx(t) + spread * ox(t), 0, 7), clamp(cy(t) + spread * oy(t), 0, 7), clamp(cz(t) + spread * oz(t), 0, 7)));
+      out.push({ v, d: p.ms });
+    }
+    return out;
+  },
+  ball(p) {
+    const out = [], R = p.radius, lo = R - 0.5, hi = 7.5 - R, span = Math.max(hi - lo, 0.01), N = p.frames;
+    // whole numbers of there-and-back trips per loop on each axis, close to the chosen speed
+    const trips = [1, 0.71, 0.53].map(f => Math.max(1, Math.round(p.speed * f * N / (2 * span))));
+    const ph = [rnd(0, 1), rnd(0, 1), rnd(0, 1)];
+    const tri = u => { u = ((u % 1) + 1) % 1; return 1 - Math.abs(1 - 2 * u); };
+    for (let t = 0; t < N; t++) {
+      const pos = trips.map((n, k) => lo + span * tri(ph[k] + n * t / N));
+      const v = blank();
+      for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const d = Math.hypot(x - pos[0], y - pos[1], z - pos[2]);
+        if (p.hollow ? Math.abs(d - R) < 0.55 : d <= R + 0.15) v[idx(x, y, z)] = 1;
+      }
+      out.push({ v, d: p.ms });
+    }
+    return out;
+  },
+};
+
+/* wire the tick box into the effects: ["loop", "Seamless loop", "check", 1] */
+for (const fx of EFFECTS) {
+  const id = fx.id;
+  if (!LOOP_GEN[id] && id !== "crystal") continue;
+  fx.params.unshift(["loop", "Seamless loop (no visible restart)", "check", 1]);
+  const plain = fx.gen;
+  if (id === "crystal") {                                // ends empty: cut at the end of a whole grow-and-crumble cycle
+    fx.gen = p => {
+      if (!p.loop) return plain(p);
+      const all = plain({ ...p, frames: p.frames * 4 });
+      // cycle ends: a blank frame followed by the next cycle's seeds; keep whole cycles,
+      // as many as fit in the chosen frame count (at least one)
+      const ends = [];
+      for (let i = 0; i + 1 < all.length; i++) if (!all[i].v.some(Boolean) && all[i + 1].v.some(Boolean)) ends.push(i);
+      if (!ends.length) return plain(p);
+      const fit = ends.filter(i => i + 1 <= p.frames);
+      return all.slice(0, (fit.length ? fit[fit.length - 1] : ends[0]) + 1);
+    };
+  } else {
+    fx.gen = p => {
+      if (!p.loop) return plain(p);
+      const fr = LOOP_GEN[id](p);
+      if (fr) return fr;
+      toast("No seamless loop found with these settings, so this one restarts visibly. Try fewer or shorter snakes, or more frames.");
+      return plain(p);
+    };
+  }
+}
+
+function buildFxList() {
+  const box = $("fxList");
+  EFFECTS.forEach(fx => {
+    const c = document.createElement("div"); c.className = "card";
+    let html = `<div class="title">${fx.name}</div><div class="desc">${fx.desc}</div><div class="params">`;
+    fx.params.forEach(([k, label, min, max, step, def]) => {
+      if (min === "check")                               // tick box: ["key", "label", "check", default]
+        html += `<label style="grid-column:1/-1;color:var(--text)"><input type="checkbox" data-k="${k}"${max ? " checked" : ""}> ${label}</label>`;
+      else
+        html += `<label>${label}</label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${def}"><output>${def}</output>`;
+    });
+    html += `</div><div class="row"><button data-act="prev">Preview</button><button class="primary" data-act="add">Add to timeline</button></div>`;
+    c.innerHTML = html;
+    c.querySelectorAll("input[type=range]").forEach(r => r.oninput = () => r.nextElementSibling.value = r.value);
+    const params = () => { const p = {}; c.querySelectorAll("input[data-k]").forEach(r => p[r.dataset.k] = r.type === "checkbox" ? (r.checked ? 1 : 0) : +r.value); return p; };
+    c.querySelector("[data-act=prev]").onclick = () => play(fx.gen(params()));
+    c.querySelector("[data-act=add]").onclick = () => insertFrames(fx.gen(params()), fx.name);
+    box.appendChild(c);
+  });
+}
+
+function insertFrames(list, what) {
+  if (!list.length) return;
+  stopPlay(false);
+  pushUndo();
+  const mode = $("insertMode").value;
+  if (mode === "replace") { frames = list; cur = 0; }
+  else if (mode === "end") { cur = frames.length; frames = frames.concat(list); }
+  else { frames.splice(cur + 1, 0, ...list); cur = cur + 1; }
+  changed(true);
+  toast(`${what}: ${list.length} frames added`);
+}
+
+/* ---------------------------------------------------------------------
+ *  Text (5×7 font, rows top→bottom, '#' = on)
+ * --------------------------------------------------------------------- */
+const FONT = {
+  "A":[".###.","#...#","#...#","#####","#...#","#...#","#...#"], "B":["####.","#...#","#...#","####.","#...#","#...#","####."],
+  "C":[".###.","#...#","#....","#....","#....","#...#",".###."], "D":["####.","#...#","#...#","#...#","#...#","#...#","####."],
+  "E":["#####","#....","#....","####.","#....","#....","#####"], "F":["#####","#....","#....","####.","#....","#....","#...."],
+  "G":[".###.","#...#","#....","#.###","#...#","#...#",".####"], "H":["#...#","#...#","#...#","#####","#...#","#...#","#...#"],
+  "I":["###",".#.",".#.",".#.",".#.",".#.","###"],               "J":["..###","...#.","...#.","...#.","...#.","#..#.",".##.."],
+  "K":["#...#","#..#.","#.#..","##...","#.#..","#..#.","#...#"], "L":["#....","#....","#....","#....","#....","#....","#####"],
+  "M":["#...#","##.##","#.#.#","#.#.#","#...#","#...#","#...#"], "N":["#...#","#...#","##..#","#.#.#","#..##","#...#","#...#"],
+  "O":[".###.","#...#","#...#","#...#","#...#","#...#",".###."], "P":["####.","#...#","#...#","####.","#....","#....","#...."],
+  "Q":[".###.","#...#","#...#","#...#","#.#.#","#..#.",".##.#"], "R":["####.","#...#","#...#","####.","#.#..","#..#.","#...#"],
+  "S":[".####","#....","#....",".###.","....#","....#","####."], "T":["#####","..#..","..#..","..#..","..#..","..#..","..#.."],
+  "U":["#...#","#...#","#...#","#...#","#...#","#...#",".###."], "V":["#...#","#...#","#...#","#...#","#...#",".#.#.","..#.."],
+  "W":["#...#","#...#","#...#","#.#.#","#.#.#","#.#.#",".#.#."], "X":["#...#","#...#",".#.#.","..#..",".#.#.","#...#","#...#"],
+  "Y":["#...#","#...#",".#.#.","..#..","..#..","..#..","..#.."], "Z":["#####","....#","...#.","..#..",".#...","#....","#####"],
+  "0":[".###.","#...#","#..##","#.#.#","##..#","#...#",".###."], "1":[".#.","##.",".#.",".#.",".#.",".#.","###"],
+  "2":[".###.","#...#","....#","...#.","..#..",".#...","#####"], "3":["#####","...#.","..#..","...#.","....#","#...#",".###."],
+  "4":["...#.","..##.",".#.#.","#..#.","#####","...#.","...#."], "5":["#####","#....","####.","....#","....#","#...#",".###."],
+  "6":["..##.",".#...","#....","####.","#...#","#...#",".###."], "7":["#####","....#","...#.","..#..",".#...",".#...",".#..."],
+  "8":[".###.","#...#","#...#",".###.","#...#","#...#",".###."], "9":[".###.","#...#","#...#",".####","....#","...#.",".##.."],
+  " ":["...","...","...","...","...","...","..."],
+  "!":["#","#","#","#","#",".","#"],         "?":[".###.","#...#","....#","...#.","..#..",".....","..#.."],
+  ".":["..","..","..","..","..","##","##"],   ",":["..","..","..","..","##",".#","#."],
+  ":":["..","##","##","..","##","##",".."],   ";":["..","##","##","..","##",".#","#."],
+  "-":[".....",".....",".....","#####",".....",".....","....."], "+":[".....","..#..","..#..","#####","..#..","..#..","....."],
+  "=":[".....",".....","#####",".....","#####",".....","....."], "_":[".....",".....",".....",".....",".....",".....","#####"],
+  "'":["#","#",".",".",".",".","."],         "\"":["#.#","#.#","...","...","...","...","..."],
+  "/":[".....","....#","...#.","..#..",".#...","#....","....."], "(":["..#",".#.","#..","#..","#..",".#.","..#"],
+  ")":["#..",".#.","..#","..#","..#",".#.","#.."], "#":[".#.#.",".#.#.","#####",".#.#.","#####",".#.#.",".#.#."],
+  "*":[".....","..#..","#.#.#",".###.","#.#.#","..#..","....."], "<":["...#","..#.",".#..","#...",".#..","..#.","...#"],
+  ">":["#...",".#..","..#.","...#","..#.",".#..","#..."], "&":[".##..","#..#.","#.#..",".#...","#.#.#","#..#.",".##.#"],
+  "@":[".###.","#...#","....#",".##.#","#.#.#","#.#.#",".###."], "%":["##...","##..#","...#.","..#..",".#...","#..##","...##"],
+  "$":["..#..",".####","#.#..",".###.","..#.#","####.","..#.."], "♥":[".....",".#.#.","#####","#####",".###.","..#..","....."],
+};
+/* text → array of 7-bit columns (bit 0 = top row), 1 blank column between glyphs */
+function textColumns(s) {
+  const cols = [];
+  for (const ch of s.toUpperCase()) {
+    const gl = FONT[ch] || FONT["?"];
+    for (let c = 0; c < gl[0].length; c++) {
+      let m = 0; for (let r = 0; r < 7; r++) if (gl[r][c] === "#") m |= 1 << r;
+      cols.push(m);
+    }
+    cols.push(0);
+  }
+  return cols;
+}
+const colZ = r => 7 - r;          // font row 0 (top) → z = 7, row 6 → z = 1
+
+function genText() {
+  const msg = $("txtMsg").value || " ", style = $("txtStyle").value;
+  const depth = +$("txtDepth").value, ms = +$("txtSpeed").value, out = [];
+  const putCol = (v, m, x, y, dir) => {           // dir: [dx,dy] of extrusion into the cube
+    for (let r = 0; r < 7; r++) if (m & (1 << r))
+      for (let k = 0; k < depth; k++) setV(v, x + dir[0] * k, y + dir[1] * k, colZ(r));
+  };
+  if (style === "fly") {
+    for (const ch of msg.toUpperCase()) {
+      const cols = textColumns(ch); cols.pop();
+      const x0 = Math.floor((8 - cols.length) / 2);
+      for (let y = 7; y >= -depth; y--) {
+        const v = blank();
+        cols.forEach((m, c) => { for (let r = 0; r < 7; r++) if (m & (1 << r))
+          for (let k = 0; k < depth; k++) setV(v, x0 + c, y + k, colZ(r)); });
+        out.push({ v, d: ms });
+      }
+    }
+    return out;
+  }
+  if (style === "front") {
+    const cols = [...Array(8).fill(0), ...textColumns(msg), ...Array(8).fill(0)];
+    for (let t = 0; t + 8 <= cols.length; t++) {
+      const v = blank();
+      for (let x = 0; x < 8; x++) putCol(v, cols[t + x], x, 0, [0, 1]);
+      out.push({ v, d: ms });
+    }
+    return out;
+  }
+  // wrap: reading order front (L→R), right side (front→back), back (R→L), left side (back→front)
+  const ring = [];
+  for (let x = 0; x < 8; x++) ring.push([x, 0, [0, 1]]);
+  for (let y = 1; y < 8; y++) ring.push([7, y, [-1, 0]]);
+  for (let x = 6; x >= 0; x--) ring.push([x, 7, [0, -1]]);
+  for (let y = 6; y >= 1; y--) ring.push([0, y, [1, 0]]);
+  const cols = [...Array(28).fill(0), ...textColumns(msg), ...Array(8).fill(0)];
+  for (let t = 0; t + 28 <= cols.length; t++) {
+    const v = blank();
+    ring.forEach(([x, y, dir], i) => putCol(v, cols[t + i], x, y, dir));
+    out.push({ v, d: ms });
+  }
+  return out;
+}
+["txtDepth", "txtSpeed"].forEach(id => $(id).oninput = () => { $(id + "O").value = $(id).value; txtInfo(); });
+$("txtMsg").oninput = txtInfo; $("txtStyle").onchange = txtInfo;
+function txtInfo() { const n = genText().length; $("txtInfo").textContent = `${n} frames, ${(n * +$("txtSpeed").value / 1000).toFixed(1)} s`; }
+$("btnTxtPreview").onclick = () => play(genText());
+$("btnTxtAdd").onclick = () => insertFrames(genText(), "Text");
+
+/* ---------------------------------------------------------------------
+ *  Music-reactive (Web Audio)
+ * --------------------------------------------------------------------- */
+const music = { running: false, vox: blank(), hist: [], peak: 0.2, rec: null };
+let audioEl = null;
+async function startMusic() {
+  stopPlay(false);
+  try {
+    const ctx = new AudioContext();
+    let src;
+    if ($("musSource").value === "file") {
+      const f = $("musFile").files[0];
+      if (!f) { toast("Choose an audio file first"); return; }
+      audioEl = new Audio(URL.createObjectURL(f)); audioEl.loop = true;
+      src = ctx.createMediaElementSource(audioEl);
+      src.connect(ctx.destination);
+      await audioEl.play();
+    } else {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      src = ctx.createMediaStreamSource(stream);
+      music.stream = stream;
+    }
+    const an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.6;
+    an.minDecibels = -85; an.maxDecibels = -15;
+    src.connect(an);
+    Object.assign(music, { ctx, an, running: true, freq: new Uint8Array(an.frequencyBinCount), wave: new Uint8Array(an.fftSize), hist: [] });
+    $("btnMusStart").textContent = "Stop"; $("musInfo").textContent = "Listening…";
+  } catch (e) { toast("Audio: " + e.message); }
+}
+function stopMusic() {
+  if (!music.running) return;
+  music.running = false; music.rec = null;
+  if (audioEl) { audioEl.pause(); audioEl = null; }
+  if (music.stream) music.stream.getTracks().forEach(t => t.stop());
+  music.ctx.close();
+  $("btnMusStart").textContent = "Start"; $("musInfo").textContent = "";
+  dirty3d = true; updateInfo();
+}
+$("btnMusStart").onclick = () => music.running ? stopMusic() : startMusic();
+["musGain", "musFloor"].forEach(id => $(id).oninput = () => $(id + "O").value = $(id).value);
+
+/* log-spaced band levels 0..1 */
+function bands(n, fLo = 40, fHi = 12000) {
+  const sr = music.ctx.sampleRate, bin = sr / music.an.fftSize, out = [];
+  const gain = +$("musGain").value, floor = +$("musFloor").value;
+  for (let b = 0; b < n; b++) {
+    const f0 = fLo * Math.pow(fHi / fLo, b / n), f1 = fLo * Math.pow(fHi / fLo, (b + 1) / n);
+    const i0 = Math.floor(f0 / bin), i1 = Math.max(i0 + 1, Math.ceil(f1 / bin));
+    let m = 0; for (let i = i0; i < i1 && i < music.freq.length; i++) m = Math.max(m, music.freq[i]);
+    out.push(clamp((m / 255 - floor) / (1 - floor) * gain, 0, 1));
+  }
+  return out;
+}
+/* 64 columns ordered from the centre outwards (low notes in the middle) */
+const CENTRE_ORDER = [...Array(64).keys()].sort((a, b) =>
+  Math.hypot(a % 8 - 3.5, (a >> 3) - 3.5) - Math.hypot(b % 8 - 3.5, (b >> 3) - 3.5) || a - b);
+
+function musicFrame() {
+  const an = music.an; an.getByteFrequencyData(music.freq); an.getByteTimeDomainData(music.wave);
+  const v = blank(), mode = $("musMode").value;
+  const col = (x, y, h) => { for (let z = 0; z < h; z++) setV(v, x, y, z); };
+  if (mode === "floor") {
+    const b = bands(64);
+    CENTRE_ORDER.forEach((c, i) => col(c % 8, c >> 3, Math.round(b[i] * 8)));
+  } else if (mode === "bars") {
+    const b = bands(8);
+    for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) col(x, y, Math.round(b[x] * 8 * (1 - Math.abs(y - 3.5) / 9)));
+  } else if (mode === "waterfall") {
+    const b = bands(8).map(l => Math.round(l * 8));
+    music.hist.unshift(b); music.hist.length = Math.min(music.hist.length, 8);
+    music.hist.forEach((row, y) => row.forEach((h, x) => col(x, y, h)));
+  } else if (mode === "pulse") {
+    const bass = bands(8, 30, 250).reduce((a, b) => a + b, 0) / 8;
+    const R = 0.5 + bass * 4.5;
+    for (let z = 0; z < 8; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+      if (Math.abs(Math.hypot(x - 3.5, y - 3.5, z - 3.5) - R) < 0.6) v[idx(x, y, z)] = 1;
+  } else if (mode === "wave") {
+    const row = [];
+    const gain = +$("musGain").value;
+    for (let x = 0; x < 8; x++) row.push(clamp(Math.round(3.5 + (music.wave[x * 64] - 128) / 128 * 3.5 * gain * 2), 0, 7));
+    music.hist.unshift(row); music.hist.length = Math.min(music.hist.length, 8);
+    music.hist.forEach((r, y) => r.forEach((z, x) => setV(v, x, y, z)));
+  }
+  let lv = 0; for (let i = 0; i < 64; i++) lv = Math.max(lv, music.freq[i]);
+  $("musMeter").style.width = (lv / 2.55) + "%";
+  music.vox = v; dirty3d = true;
+  if (music.rec) {
+    music.rec.frames.push({ v, d: 50 });
+    $("musInfo").textContent = `Recording… ${(music.rec.frames.length * 0.05).toFixed(1)} s`;
+    if (music.rec.frames.length >= music.rec.n) {
+      const list = music.rec.frames; music.rec = null;
+      $("musInfo").textContent = "Listening…";
+      const wasRunning = music.running; music.running = false;
+      insertFrames(list, "Music recording");
+      music.running = wasRunning;
+    }
+  }
+}
+$("btnMusRec").onclick = () => {
+  if (!music.running) { toast("Start the music first"); return; }
+  music.rec = { frames: [], n: Math.round(clamp(+$("musRecSec").value, 1, 40) * 20) };
+};
+
+/* ---------------------------------------------------------------------
+ *  Web Serial: connection, live streaming, commands
+ * --------------------------------------------------------------------- */
+const serial = { port: null, writer: null, reader: null, busy: false, last: null, lastT: 0, log: "", player: null, readDone: null };
+let live = false;
+function logSerial(s) {
+  serial.log = (serial.log + s).slice(-3000);
+  const el = $("serialLog"); el.textContent = serial.log; el.scrollTop = el.scrollHeight;
+}
+function setConn(ok, text) {
+  $("connDot").classList.toggle("ok", ok); $("connText").textContent = text;
+  $("btnConnect").textContent = ok ? "Disconnect" : "Connect cube";
+}
+/* ---- port list: ports the user has granted this page ---- */
+const USB_NAMES = { "1a86:7523": "CH340", "1a86:5523": "CH341", "1a86:55d4": "CH9102", "1a86:7522": "CH340K",
+  "0403:6001": "FTDI FT232R", "0403:6015": "FTDI FT231X", "10c4:ea60": "CP210x", "067b:2303": "PL2303" };
+let portList = [];
+function portLabel(p, i) {
+  const inf = p.getInfo ? p.getInfo() : {}, h = n => n.toString(16).padStart(4, "0");
+  let name = "Serial port";
+  if (inf.usbVendorId !== undefined) {
+    const key = `${h(inf.usbVendorId)}:${h(inf.usbProductId)}`;
+    name = `${USB_NAMES[key] || "USB serial"} (USB ${key.toUpperCase()})`;
+  }
+  return `Port ${i + 1}: ${name}${p === serial.port ? " · connected" : ""}`;
+}
+async function refreshPorts(select) {
+  if (!("serial" in navigator)) return;
+  const prev = select || portList[$("portSel").selectedIndex];
+  portList = await navigator.serial.getPorts();
+  const ps = $("portSel"); ps.innerHTML = "";
+  if (!portList.length) ps.innerHTML = "<option>No ports yet: click Add port…</option>";
+  portList.forEach((p, i) => { const o = document.createElement("option"); o.textContent = portLabel(p, i); ps.appendChild(o); });
+  const k = portList.indexOf(prev); if (k >= 0) ps.selectedIndex = k;
+}
+async function addPort() {
+  if (!("serial" in navigator)) { toast("Web Serial needs Chrome or Edge on a desktop computer"); return null; }
+  try { const p = await navigator.serial.requestPort(); await refreshPorts(p); return p; }
+  catch (e) { if (e.name !== "NotFoundError") toast("Serial: " + e.message); return null; }
+}
+if ("serial" in navigator) {
+  navigator.serial.addEventListener("connect", () => refreshPorts());
+  navigator.serial.addEventListener("disconnect", e => {
+    if (e.target === serial.port) { toast("The cube's adapter was unplugged"); disconnect(); }
+    refreshPorts();
+  });
+}
+$("btnAddPort").onclick = addPort;
+$("btnForget").onclick = async () => {
+  const p = portList[$("portSel").selectedIndex]; if (!p) return;
+  if (p === serial.port) await disconnect();
+  if (p.forget) await p.forget(); else toast("This browser cannot forget ports; remove it in site settings");
+  refreshPorts();
+};
+
+async function connect(usePort) {
+  if (!("serial" in navigator)) { toast("Web Serial needs Chrome or Edge on a desktop computer"); return; }
+  if (serial.port) await disconnect();
+  try {
+    const port = usePort || portList[$("portSel").selectedIndex] || await addPort();
+    if (!port) return;
+    await port.open({ baudRate: 115200 });
+    serial.port = port; serial.writer = port.writable.getWriter(); serial.player = null;
+    setConn(true, "Connected"); logSerial("[connected, 115200 baud]\n"); refreshPorts(port);
+    serial.readDone = readLoop();
+    await sendBytes([0xA5, 0x50]);                 // ping
+  } catch (e) {
+    if (e.name === "InvalidStateError" || /already open|Failed to open/i.test(e.message))
+      toast("Port busy: close stcgal / miniterm or another tab using it");
+    else if (e.name !== "NotFoundError") toast("Serial: " + e.message);
+  }
+}
+async function disconnect() {
+  const p = serial.port; if (!p) return;
+  serial.port = null; serial.player = null;
+  try { serial.reader && await serial.reader.cancel(); } catch (e) {}
+  try { await serial.readDone; } catch (e) {}       // reader lock released before close()
+  try { serial.writer.releaseLock(); } catch (e) {}
+  try { await p.close(); } catch (e) {}
+  setConn(false, "Not connected"); logSerial("[disconnected]\n"); refreshPorts();
+}
+async function readLoop() {
+  const dec = new TextDecoder();
+  while (serial.port && serial.port.readable) {
+    serial.reader = serial.port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await serial.reader.read();
+        if (done) break;
+        const s = dec.decode(value); logSerial(s);
+        const all = [...serial.log.slice(-300).matchAll(/CUBE-PLAYER (V\d+) frames=(\d+)/g)], m = all[all.length - 1];
+        if (m) { serial.player = m[1]; setConn(true, `Player ${m[1]} · ${m[2]} frames stored`); }
+      }
+    } catch (e) {
+      if (serial.port) { logSerial(`[read error: ${e.message}]\n`); }
+    } finally { serial.reader.releaseLock(); }
+    if (!serial.port) break;
+  }
+}
+async function sendBytes(arr) {
+  if (!serial.port || serial.busy) return false;
+  serial.busy = true;
+  try { await serial.writer.write(new Uint8Array(arr)); }
+  catch (e) { logSerial(`[write error: ${e.message}]\n`); disconnect(); }
+  finally { serial.busy = false; }
+  return true;
+}
+function framePacket(raw) {
+  const p = new Uint8Array(67); p[0] = 0xA5; p[1] = 0x46; p.set(raw, 2);
+  let s = 0x46; for (const b of raw) s += b; p[66] = s & 0xFF;
+  return p;
+}
+/* every 20 ms: send what the 3D view shows (or the calibration pattern) */
+setInterval(() => {
+  if (!serial.port || serial.busy) return;
+  let raw = null;
+  if (cal.mode) raw = cal.raw;
+  else if (live) raw = toRaw(displayVox());
+  if (!raw) return;
+  const now = performance.now();
+  const same = serial.last && serial.last.every((b, i) => b === raw[i]);
+  if (same && now - serial.lastT < 500) return;    // keep-alive below the 2 s timeout
+  serial.last = raw; serial.lastT = now;
+  sendBytes(framePacket(raw));
+}, 20);
+
+$("btnConnect").onclick = () => serial.port ? disconnect() : connect();
+$("btnConnect2").onclick = () => connect();
+$("btnDisconnect").onclick = disconnect;
+$("btnPing").onclick = () => sendBytes([0xA5, 0x50]);
+$("btnResume").onclick = () => { setLive(false); stopCal(); sendBytes([0xA5, 0x52]); };
+function setLive(on) {
+  live = on; serial.last = null;
+  const b = $("chkLive"); b.textContent = on ? "Live: ON" : "Live: off"; b.classList.toggle("on", on);
+}
+$("chkLive").onclick = () => {
+  if (!serial.port && !live) toast("Not connected: Live will start once the cube is connected");
+  setLive(!live);
+};
+
+/* ---------------------------------------------------------------------
+ *  Calibration
+ * --------------------------------------------------------------------- */
+const cal = { mode: null, layer: 0, col: 0, raw: null };
+function calRaw() {
+  const raw = new Uint8Array(64);
+  if (cal.mode === "layers") raw.fill(0xFF, cal.layer * 8, cal.layer * 8 + 8);
+  if (cal.mode === "cols") for (let L = 0; L < 8; L++) raw[L * 8 + (cal.col >> 3)] = 1 << (cal.col & 7);
+  cal.raw = raw; serial.last = null;
+}
+const CHIPS = ["U7", "U8", "U9", "U10", "U12", "U13", "U14", "U15"];
+function drawCal() {
+  $("calLayers").style.display = cal.mode === "layers" ? "" : "none";
+  $("calCols").style.display = cal.mode === "cols" ? "" : "none";
+  $("btnCalLayers").classList.toggle("on", cal.mode === "layers");
+  $("btnCalCols").classList.toggle("on", cal.mode === "cols");
+  // layers
+  $("calLayerN").textContent = cal.layer + 1; $("calLayerP").textContent = cal.layer;
+  const hs = $("calHeights"); hs.innerHTML = "";
+  for (let z = 0; z < 8; z++) {
+    const b = document.createElement("button");
+    b.textContent = `${z + 1}${z === 0 ? " bottom" : z === 7 ? " top" : ""} · L${calib.layerMap[z] + 1}`;
+    b.classList.toggle("set", calib.layerMap[z] === cal.layer);
+    b.onclick = () => {
+      const old = calib.layerMap.indexOf(cal.layer);   // keep it a permutation: swap
+      [calib.layerMap[z], calib.layerMap[old]] = [calib.layerMap[old], calib.layerMap[z]];
+      saveCalib(); cal.layer = (cal.layer + 1) % 8; calRaw(); drawCal(); dirty3d = true;
+    };
+    hs.appendChild(b);
+  }
+  // columns
+  $("calColN").textContent = cal.col + 1;
+  $("calColChip").textContent = `(chain ${"ABCD"[cal.col >> 4]}, ${CHIPS[cal.col >> 3]} Q${cal.col & 7})`;
+  const gEl = $("calGrid"); gEl.innerHTML = "";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const y = 7 - r, cell = c + 8 * y, b = document.createElement("button");
+    b.textContent = calib.colMap[cell] + 1;
+    b.classList.toggle("set", calib.colMap[cell] === cal.col);
+    b.title = `x ${c + 1}, y ${y + 1}`;
+    b.onclick = () => {
+      const old = calib.colMap.indexOf(cal.col);       // swap keeps the map one-to-one
+      [calib.colMap[cell], calib.colMap[old]] = [calib.colMap[old], calib.colMap[cell]];
+      saveCalib(); cal.col = (cal.col + 1) % 64; calRaw(); drawCal();
+    };
+    gEl.appendChild(b);
+  }
+  $("calColInfo").textContent = "Numbers = board column now assigned to that spot. Click where the lit column is; it advances to the next.";
+}
+function startCal(m) {
+  if (!serial.port) toast("Connect the cube first so you can see the lit LEDs");
+  stopPlay(false); if (music.running) stopMusic();
+  cal.mode = m; calRaw(); drawCal();
+}
+function stopCal() { cal.mode = null; cal.raw = null; serial.last = null; drawCal(); }
+$("btnCalLayers").onclick = () => startCal("layers");
+$("btnCalCols").onclick = () => startCal("cols");
+$("btnCalStop").onclick = stopCal;
+$("calLayerPrev").onclick = () => { cal.layer = (cal.layer + 7) % 8; calRaw(); drawCal(); };
+$("calLayerNext").onclick = () => { cal.layer = (cal.layer + 1) % 8; calRaw(); drawCal(); };
+$("calColPrev").onclick = () => { cal.col = (cal.col + 63) % 64; calRaw(); drawCal(); };
+$("calColNext").onclick = () => { cal.col = (cal.col + 1) % 64; calRaw(); drawCal(); };
+$("btnCalReset").onclick = () => { if (confirm("Reset the wiring map to the default?")) { calib = defaultCalib(); saveCalib(); drawCal(); } };
+$("btnCalTest").onclick = () => {
+  stopCal();
+  if (!live) setLive(true);
+  const seq = [];
+  for (const ax of [0, 1, 2]) for (let k = 0; k < 8; k++) {
+    const v = blank();
+    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) setV(v, ...(ax === 0 ? [k, a, b] : ax === 1 ? [a, k, b] : [a, b, k]));
+    seq.push({ v, d: 300 });
+  }
+  seq.once = true;
+  play(seq);
+  toast("Planes should sweep left→right, front→back, then bottom→top");
+};
+$("btnCalExport").onclick = () => download("LED_Cube_WiringMap_V1.json", JSON.stringify(calib, null, 1), "application/json");
+$("btnCalImport").onclick = () => $("fileCal").click();
+$("fileCal").onchange = async e => {
+  try {
+    const c = JSON.parse(await e.target.files[0].text());
+    if (c.colMap.length !== 64 || c.layerMap.length !== 8) throw new Error("not a wiring map");
+    calib = c; saveCalib(); drawCal(); toast("Wiring map loaded");
+  } catch (err) { toast("Could not load: " + err.message); }
+  e.target.value = "";
+};
+
+/* ---------------------------------------------------------------------
+ *  .hex export: player firmware + animation block at 0x2000
+ * --------------------------------------------------------------------- */
+function hexRecord(addr, bytes) {
+  const rec = [bytes.length, (addr >> 8) & 0xFF, addr & 0xFF, 0, ...bytes];
+  const sum = (0x100 - (rec.reduce((a, b) => a + b, 0) & 0xFF)) & 0xFF;
+  return ":" + [...rec, sum].map(b => b.toString(16).toUpperCase().padStart(2, "0")).join("");
+}
+function animBlock(fr = frames) {
+  const n = fr.length, data = new Uint8Array(16 + n * FRAME_STRIDE);
+  data.set([0x43, 0x55, 0x42, 0x45, 1, n & 0xFF, n >> 8, 0]);          // "CUBE", v1, count, flags
+  fr.forEach((f, i) => {
+    const o = 16 + i * FRAME_STRIDE, d = clamp(f.d, 1, 65535);
+    data[o] = d & 0xFF; data[o + 1] = d >> 8;
+    data.set(toRaw(f.v), o + 2);
+  });
+  return data;
+}
+function buildHex(withAnim, fr = frames) {
+  const lines = FIRMWARE_HEX.trim().split(/\r?\n/).filter(l => l.trim() && !/^:00000001FF/i.test(l.trim()));
+  if (withAnim) {
+    const data = animBlock(fr);
+    for (let o = 0; o < data.length; o += 16) lines.push(hexRecord(ANIM_BASE + o, [...data.subarray(o, o + 16)]));
+  }
+  lines.push(":00000001FF");
+  return lines.join("\r\n") + "\r\n";
+}
+function safeName() { return ($("projName").value.trim() || "animation").replace(/[^\w\-]+/g, "_"); }
+function nextVer(kind) { return (+localStorage.getItem(`ledcube.ver.${kind}.${safeName()}`) || 0) + 1; }
+function bumpVer(kind) { localStorage.setItem(`ledcube.ver.${kind}.${safeName()}`, nextVer(kind)); }
+function hexFile() { return `${safeName()}_V${nextVer("hex")}.hex`; }
+function updateExportInfo() {
+  const n = frames.length;
+  $("hexName").textContent = hexFile();
+  $("capBar").style.width = Math.min(100, n / MAX_FRAMES * 100) + "%";
+  $("capBar").style.background = n > MAX_FRAMES ? "var(--bad)" : "";
+  $("capText").textContent = `${n} of ${MAX_FRAMES} frames · ${(16 + n * FRAME_STRIDE).toLocaleString()} bytes at 0x2000`
+    + (n > MAX_FRAMES ? " · TOO MANY: delete frames before exporting" : "");
+  $("stcCmd").value = `stcgal -P stc12 -p ${$("comPort").value.trim() || "COM9"} ${hexFile()}`;
+}
+function download(name, text, type = "text/plain") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("btnHex").onclick = () => {
+  if (frames.length > MAX_FRAMES) { toast(`Too many frames (max ${MAX_FRAMES})`); return; }
+  const name = hexFile();
+  download(name, buildHex(true)); bumpVer("hex"); updateExportInfo();
+  if (serial.port) { disconnect(); toast(`Saved ${name}. Disconnected so stcgal can use the port.`); }
+  else toast(`Saved ${name}`);
+};
+/* player only, with the animation header zeroed so an older stored animation cannot play */
+function playerOnlyHex() {
+  return buildHex(false).replace(":00000001FF", hexRecord(ANIM_BASE, new Array(16).fill(0)) + "\r\n:00000001FF");
+}
+$("btnFw").onclick = () => download(FIRMWARE_NAME, playerOnlyHex());
+$("btnCopyCmd").onclick = () => { navigator.clipboard.writeText($("stcCmd").value); toast("Copied"); };
+$("comPort").value = localStorage.getItem("ledcube.com") || "COM9";
+$("comPort").oninput = () => { localStorage.setItem("ledcube.com", $("comPort").value.trim()); updateExportInfo(); };
+$("projName").oninput = () => { updateExportInfo(); autosave(); };
+
+const STC = (() => {
+  const HANDSHAKE_BAUD = 2400, TRANSFER_BAUD = 115200;
+  const BLOCK = 128, ERASE_COUNTDOWN = 0x0d;
+  const MODEL = { name: "STC12C5A60S2", magic: 0xd17e, code: 61440 };
+
+  class FramingError extends Error {}
+  class ProtocolError extends Error {}
+
+  /* ---- Intel HEX -> flash image. As stcgal: gaps are 0x00, the tail is padded
+   *      with 0xFF to a 512-byte boundary. ---- */
+  function hexToImage(text) {
+    const mem = new Map(); let base = 0, top = 0;
+    for (const raw of text.split(/\r?\n/)) {
+      const l = raw.trim(); if (!l) continue;
+      if (l[0] !== ":") throw new Error("not an Intel HEX file");
+      const b = l.slice(1).match(/../g).map(h => parseInt(h, 16));
+      if ((b.reduce((a, c) => a + c, 0) & 0xff) !== 0) throw new Error("HEX checksum error");
+      const n = b[0], addr = (b[1] << 8) | b[2], type = b[3];
+      if (type === 0) for (let i = 0; i < n; i++) { mem.set(base + addr + i, b[4 + i]); top = Math.max(top, base + addr + i + 1); }
+      else if (type === 1) break;
+      else if (type === 2) base = ((b[4] << 8) | b[5]) << 4;
+      else if (type === 4) base = ((b[4] << 8) | b[5]) << 16;
+    }
+    if (top > MODEL.code) throw new Error(`image is ${top} bytes, more than the ${MODEL.code}-byte code flash`);
+    const len = Math.ceil(top / 512) * 512;
+    const img = new Uint8Array(len).fill(0xff);
+    img.fill(0x00, 0, top);
+    for (const [a, v] of mem) img[a] = v;
+    return img;
+  }
+
+  /* ---- packets ---- */
+  const be16 = v => [(v >> 8) & 0xff, v & 0xff];
+  function buildPacket(payload) {
+    const p = [0x46, 0xb9, 0x6a, ...be16(payload.length + 6), ...payload];
+    let s = 0; for (let i = 2; i < p.length; i++) s += p[i];
+    return Uint8Array.from([...p, ...be16(s & 0xffff), 0x16]);
+  }
+
+  class Session {
+    constructor(link, log = () => {}, progress = () => {}) {
+      this.link = link; this.log = log; this.progress = progress;
+      this.cancelled = false;
+    }
+    cancel() { this.cancelled = true; }
+    check() { if (this.cancelled) throw new Error("cancelled"); }
+
+    async writePacket(payload) { await this.link.write(buildPacket(payload)); }
+
+    async readPacket(timeout = 15000) {
+      const L = this.link;
+      let first = (await L.read(1, timeout))[0], head;
+      if (first === 0x68) head = [0x46, 0xb9, 0x68];   // some BSLs skip the frame start
+      else {
+        if (first !== 0x46) throw new FramingError("frame start");
+        const b = (await L.read(2, 1000));
+        if (b[0] !== 0xb9) throw new FramingError("frame start");
+        if (b[1] !== 0x68) throw new FramingError("direction");
+        head = [0x46, 0xb9, 0x68];
+      }
+      const lb = await L.read(2, 1000);
+      const len = (lb[0] << 8) | lb[1];
+      if (len < 6 || len > 1024) throw new FramingError("length");
+      const rest = await L.read(len - 3, 2000);
+      const pkt = [...head, ...lb, ...rest];
+      if (pkt[pkt.length - 1] !== 0x16) throw new FramingError("frame end");
+      let s = 0; for (let i = 2; i < pkt.length - 3; i++) s += pkt[i];
+      const cs = (pkt[pkt.length - 3] << 8) | pkt[pkt.length - 2];
+      if ((s & 0xffff) !== cs) throw new FramingError("checksum");
+      return pkt.slice(5, pkt.length - 3);              // payload
+    }
+
+    /* send 0x7F every 30 ms until the bootloader answers with its status packet */
+    async sync(timeoutMs = 60000) {
+      const L = this.link, t0 = Date.now();
+      await L.reopen(HANDSHAKE_BAUD, "even");
+      L.clear();
+      for (;;) {
+        this.check();
+        if (Date.now() - t0 > timeoutMs) throw new Error("no answer from the bootloader");
+        await L.write(Uint8Array.of(0x7f));
+        await L.sleep(30);
+        if (!L.available()) continue;
+        try {
+          let st = await this.readPacket(500);
+          if (st[0] === 0x80) {                         // needs a re-ack
+            await L.write(Uint8Array.of(0x46, 0xb9, 0x6a, 0x00, 0x07, 0x80, 0x00, 0xf1, 0x16));
+            do { await L.write(Uint8Array.of(0x7f)); await L.sleep(30); } while (!L.available());
+            st = await this.readPacket(500);
+          }
+          if (st.length < 29) throw new ProtocolError("status packet too short");
+          return st;
+        } catch (e) {
+          if (e instanceof FramingError || e.message === "timeout") { L.clear(); continue; }
+          throw e;
+        }
+      }
+    }
+
+    parseStatus(st) {
+      let fc = 0;
+      for (let i = 0; i < 8; i++) fc += (st[1 + 2 * i] << 8) | st[2 + 2 * i];
+      fc /= 8;
+      this.clockHz = (HANDSHAKE_BAUD * fc * 12) / 7;
+      this.magic = (st[20] << 8) | st[21];
+      this.bsl = `${st[17] >> 4}.${st[17] & 15}${String.fromCharCode(st[18])}`;
+      this.msr = [st[23], st[24], st[25], st[27]];
+      if (this.magic !== MODEL.magic)
+        throw new ProtocolError(`chip ID ${this.magic.toString(16).toUpperCase()} is not an ${MODEL.name}`);
+    }
+
+    iapWait(hz) {
+      if (hz < 1e6) return 0x87; if (hz < 2e6) return 0x86; if (hz < 3e6) return 0x85;
+      if (hz < 6e6) return 0x84; if (hz < 12e6) return 0x83; if (hz < 20e6) return 0x82;
+      if (hz < 24e6) return 0x81; return 0x80;
+    }
+
+    async handshake() {
+      const L = this.link;
+      const brt = 256 - Math.round(this.clockHz / (TRANSFER_BAUD * 16));
+      if (brt <= 1 || brt > 255) throw new ProtocolError("115200 baud cannot be set at this clock");
+      const brtCsum = (2 * (256 - brt)) & 0xff, iap = this.iapWait(this.clockHz), delay = 0x80;
+
+      await this.writePacket([0x50, 0x00, 0x00, 0x36, 0x01, ...be16(this.magic)]);
+      let r = await this.readPacket();
+      if (r[0] !== 0x8f) throw new ProtocolError("handshake: bad answer");
+
+      // Web Serial can only change the baud rate by closing and reopening the port,
+      // and bytes arriving while it is closed are lost. So: send at 2400, wait until
+      // the packet has left the adapter, reopen at 115200 at once (stcgal waits 100 ms
+      // before switching, so the chip answers later than that).
+      // test the new rate: send at 2400, answer comes at 115200 (retried: the chip
+      // falls back to 2400 after a test)
+      let pkt = [0x8f, 0xc0, brt, 0x3f, brtCsum, delay, iap], ok = false;
+      for (const margin of [25, 60, 10]) {
+        await this.writePacket(pkt);
+        await this.drain(pkt.length + 8, margin);
+        await L.reopen(TRANSFER_BAUD, "even");
+        try { r = await this.readPacket(1500); ok = r[0] === 0x8f; } catch (e) { if (e.message !== "timeout" && !(e instanceof FramingError)) throw e; }
+        await L.reopen(HANDSHAKE_BAUD, "even");
+        if (ok) break;
+        this.log("baud test answer missed, retrying");
+        await L.sleep(300); L.clear();
+      }
+      if (!ok) throw new ProtocolError("could not switch to 115200 baud");
+
+      // switch for good. If this answer is lost the chip is still at 115200, and the
+      // erase answer below confirms it.
+      pkt = [0x8e, 0xc0, brt, 0x3f, brtCsum, delay];
+      await this.writePacket(pkt);
+      await this.drain(pkt.length + 8, 25);
+      await L.reopen(TRANSFER_BAUD, "even");
+      try {
+        r = await this.readPacket(1500);
+        if (r[0] !== 0x84) throw new ProtocolError("baud switch: bad answer");
+      } catch (e) {
+        if (e.message !== "timeout" && !(e instanceof FramingError)) throw e;
+        this.log("baud switch answer missed, continuing");
+        L.clear();
+      }
+    }
+
+    /* wait until n bytes at 2400 baud have left the adapter, plus a margin */
+    async drain(n, margin) { await this.link.sleep(Math.ceil(n * 11 * 1000 / HANDSHAKE_BAUD) + margin); }
+
+    async erase(len) {
+      const blks = Math.floor((len + 511) / 512) * 2, size = Math.floor((MODEL.code + 511) / 512) * 2;
+      const p = [0x84, 0xff, 0x00, blks & 0xff, 0x00, 0x00, size & 0xff, ...new Array(12).fill(0)];
+      for (let i = 0x80; i > ERASE_COUNTDOWN; i--) p.push(i);
+      await this.writePacket(p);
+      const r = await this.readPacket(20000);
+      if (r[0] !== 0x00) throw new ProtocolError("erase: bad answer");
+    }
+
+    async program(img) {
+      for (let i = 0; i < img.length; i += BLOCK) {
+        this.check();
+        const p = [0, 0, 0, ...be16(i), ...be16(BLOCK)];
+        for (let k = 0; k < BLOCK; k++) p.push(i + k < img.length ? img[i + k] : 0);
+        await this.writePacket(p);
+        const r = await this.readPacket();
+        if (r[0] !== 0x00) throw new ProtocolError(`write at 0x${i.toString(16)}: bad answer`);
+        this.progress((i + BLOCK) / img.length);
+      }
+      await this.writePacket([0x69, 0x00, 0x00, 0x36, 0x01, ...be16(this.magic)]);
+      const r = await this.readPacket();
+      if (r[0] !== 0x8d) throw new ProtocolError("finish: bad answer");
+    }
+
+    async options() {      // writes the chip's own option bytes back unchanged (as stcgal does)
+      const m = this.msr, hz = Math.trunc(this.clockHz);
+      await this.writePacket([0x8d, m[0], m[1], m[2], m[3], 0xff, 0xff, 0xff, 0xff, m[3],
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, (hz >>> 24) & 0xff, (hz >>> 16) & 0xff, (hz >>> 8) & 0xff, hz & 0xff]);
+      const r = await this.readPacket();
+      if (r[0] !== 0x50) throw new ProtocolError("options: bad answer");
+    }
+
+    async resetMcu() { await this.writePacket([0x82]); await this.link.sleep(50); }
+
+    /* the whole flow; call after the MCU has been sent to its bootloader or while waiting for a power cycle */
+    async flash(img, steps = () => {}) {
+      steps("waiting");
+      const st = await this.sync();
+      this.parseStatus(st);
+      steps("found", `${MODEL.name}, ${(this.clockHz / 1e6).toFixed(3)} MHz, BSL ${this.bsl}`);
+      await this.handshake();
+      steps("erasing");
+      await this.erase(img.length);
+      steps("writing");
+      await this.program(img);
+      await this.options();
+      await this.resetMcu();
+      steps("done");
+    }
+  }
+
+  return { Session, hexToImage, buildPacket, HANDSHAKE_BAUD, TRANSFER_BAUD, MODEL };
+})();
+
+/* Web Serial link for the flasher: the baud rate (and parity) can only be changed by
+ * closing and reopening the port, so reopen() does exactly that. */
+class WebSerialLink {
+  constructor(port) { this.port = port; this.buf = []; this.opened = false; }
+  async reopen(baud, parity) {
+    await this.close();
+    for (let k = 0; ; k++) {
+      try { await this.port.open({ baudRate: baud, parity, dataBits: 8, stopBits: 1, bufferSize: 4096 }); break; }
+      catch (e) { if (k >= 5) throw e; await this.sleep(60); }      // the previous close may still be settling
+    }
+    this.opened = true; this.buf = [];
+    this.writer = this.port.writable.getWriter();
+    this.reader = this.port.readable.getReader();
+    this.loop = (async () => {
+      try { for (;;) { const { value, done } = await this.reader.read(); if (done) break; for (const b of value) this.buf.push(b); } }
+      catch (e) {}
+      finally { try { this.reader.releaseLock(); } catch (e) {} }
+    })();
+  }
+  async close() {
+    if (!this.opened) return;
+    this.opened = false;
+    try { await this.reader.cancel(); } catch (e) {}
+    try { await this.loop; } catch (e) {}
+    try { this.writer.releaseLock(); } catch (e) {}
+    try { await this.port.close(); } catch (e) {}
+  }
+  async write(u8) { await this.writer.write(u8); }
+  available() { return this.buf.length; }
+  clear() { this.buf.length = 0; }
+  sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  async read(n, timeout) {
+    const t0 = performance.now();
+    while (this.buf.length < n) {
+      if (performance.now() - t0 > timeout) throw new Error("timeout");
+      await this.sleep(2);
+    }
+    return Uint8Array.from(this.buf.splice(0, n));
+  }
+}
+
+/* ---------------------------------------------------------------------
+ *  Flash to cube: Player V2 restarts into the bootloader on A5 'B' 'I' 'S' 'P';
+ *  older firmware needs a power cycle (SW1).
+ * --------------------------------------------------------------------- */
+const flashState = { session: null };
+function flashUI(msg, cls = "", frac = null) {
+  $("flashBox").style.display = "";
+  $("flashMsg").textContent = msg; $("flashMsg").className = cls;
+  if (frac !== null) $("flashBar").style.width = Math.round(frac * 100) + "%";
+}
+function flashBusy(on) {
+  ["btnFlash", "btnFlashFw", "btnHex", "btnConnect", "btnConnect2", "btnDisconnect"].forEach(id => $(id).disabled = on);
+  document.querySelectorAll(".gact button[data-a=flash]").forEach(b => b.disabled = on);
+  $("btnFlashCancel").style.display = on ? "" : "none";
+}
+async function flashToCube(hexText, what) {
+  if (!("serial" in navigator)) { toast("Web Serial needs Chrome or Edge on a desktop computer"); return false; }
+  if (flashState.session) return false;
+  let img;
+  try { img = STC.hexToImage(hexText); } catch (e) { toast(e.message); return false; }
+  const port = serial.port || portList[$("portSel").selectedIndex] || await addPort();
+  if (!port) return false;
+
+  // Player V2 or later can restart itself into the bootloader
+  const autoBoot = !!serial.port && /^V(\d+)$/.test(serial.player || "") && +serial.player.slice(1) >= 2;
+  setLive(false); stopCal(); stopPlay();
+  if (autoBoot) {
+    for (let k = 0; k < 50 && serial.busy; k++) await new Promise(r => setTimeout(r, 10));
+    await sendBytes([0xA5, 0x42, 0x49, 0x53, 0x50]);      // A5 'B' 'I' 'S' 'P'
+  }
+  await disconnect();
+
+  const link = new WebSerialLink(port);
+  const s = new STC.Session(link, m => logSerial(`[flash] ${m}\n`), f => flashUI(`Writing ${what}… ${Math.round(f * 100)}%`, "", f));
+  flashState.session = s; flashBusy(true);
+  flashUI(autoBoot ? "Restarting the cube into its bootloader…" : "Switch the cube OFF and ON with SW1 now", autoBoot ? "" : "act", 0);
+  const nudge = autoBoot ? setTimeout(() => {
+    if (flashState.session === s && !s.clockHz) flashUI("No answer yet: switch the cube OFF and ON with SW1", "act", 0);
+  }, 4000) : 0;
+  let ok = false;
+  try {
+    await s.flash(img, (step, detail) => {
+      if (step === "found") logSerial(`[flash] found ${detail}\n`);
+      if (step === "found" || step === "erasing") flashUI("Erasing…", "", 0);
+      if (step === "done") flashUI(`Done: ${what} is stored in the cube (${img.length.toLocaleString()} bytes).`, "ok", 1);
+    });
+    ok = true;
+  } catch (e) {
+    const msg = e.message === "cancelled" ? "Cancelled." : e.message === "no answer from the bootloader"
+      ? "No answer from the cube. Check the wiring and try again."
+      : `Flash failed: ${e.message}. Try again, or use Manual: .hex file + stcgal.`;
+    flashUI(msg, "err");
+    logSerial(`[flash] ${e.message}\n`);
+  } finally {
+    clearTimeout(nudge);
+    await link.close();
+    flashState.session = null; flashBusy(false);
+  }
+  await new Promise(r => setTimeout(r, ok ? 400 : 100));   // let the new firmware start
+  await connect(port);
+  return ok;
+}
+$("btnFlash").onclick = () => {
+  if (frames.length > MAX_FRAMES) { toast(`Too many frames (max ${MAX_FRAMES})`); return; }
+  flashToCube(buildHex(true), `"${$("projName").value.trim() || "animation"}"`);
+};
+$("btnFlashFw").onclick = () => flashToCube(playerOnlyHex(), "the player firmware");
+$("btnFlashCancel").onclick = () => { if (flashState.session) flashState.session.cancel(); };
+
+/* ---------------------------------------------------------------------
+ *  Gallery (Google Sheet + Apps Script web app, see LED_Cube_Gallery_Backend)
+ * --------------------------------------------------------------------- */
+const gal = { items: [], frames: new Map(), loaded: false, previewId: null };
+function galleryUrl() { return (localStorage.getItem("ledcube.galleryUrl") || GALLERY_URL || "").trim(); }
+async function galApi(params, body) {
+  const url = galleryUrl();
+  if (!url) throw new Error("No gallery server set (How to → step 8)");
+  const r = body
+    ? await fetch(url, { method: "POST", body: JSON.stringify(body) })     // text/plain: no CORS preflight
+    : await fetch(url + "?" + new URLSearchParams(params));
+  if (!r.ok) throw new Error(`server answered ${r.status}`);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "server error");
+  return j;
+}
+function fmtSecs(ms) { return ms < 60000 ? (ms / 1000).toFixed(1) + " s" : Math.floor(ms / 60000) + " min " + Math.round(ms / 1000 % 60) + " s"; }
+function likedSet() { try { return new Set(JSON.parse(localStorage.getItem("ledcube.liked") || "[]")); } catch (e) { return new Set(); } }
+
+async function loadGallery() {
+  $("galStatus").textContent = "Loading…";
+  try {
+    const j = await galApi({ action: "list" });
+    gal.items = j.items || []; gal.loaded = true;
+    renderGallery();
+  } catch (e) { $("galStatus").textContent = e.message; $("galList").innerHTML = ""; }
+}
+function renderGallery() {
+  const q = $("galSearch").value.trim().toLowerCase(), sort = $("galSort").value, liked = likedSet();
+  let items = gal.items.filter(it => !q || String(it.title).toLowerCase().includes(q) || String(it.author).toLowerCase().includes(q));
+  if (sort === "likes") items = items.slice().sort((a, b) => b.likes - a.likes);
+  if (sort === "plays") items = items.slice().sort((a, b) => b.plays - a.plays);
+  $("galStatus").textContent = `${items.length} of ${gal.items.length} animations`;
+  const list = $("galList"); list.innerHTML = "";
+  for (const it of items) {
+    const c = document.createElement("div"); c.className = "gcard"; c.dataset.id = it.id;
+    if (gal.previewId === it.id && playing) c.classList.add("playing");
+    const img = document.createElement("img"); img.alt = "";
+    if (typeof it.thumb === "string" && it.thumb.startsWith("data:image/png;base64,")) img.src = it.thumb;
+    const info = document.createElement("div");
+    const t = document.createElement("div"); t.className = "gt"; t.textContent = it.title; t.title = it.title;
+    const m1 = document.createElement("div"); m1.className = "gm";
+    m1.textContent = `by ${it.author} · ${it.frames} frames · ${fmtSecs(+it.ms || 0)}`;
+    const m2 = document.createElement("div"); m2.className = "gm";
+    const d = new Date(it.created);
+    m2.textContent = `♥ ${it.likes || 0} · ▶ ${it.plays || 0}` + (isNaN(d) ? "" : ` · ${d.toLocaleDateString()}`);
+    const act = document.createElement("div"); act.className = "gact";
+    act.innerHTML = `<button data-a="preview">Preview</button><button data-a="cube">Play on cube</button>` +
+      `<button data-a="flash">Flash</button><button data-a="remix">Remix</button><button data-a="like" title="Like">♥</button>`;
+    if (liked.has(it.id)) act.querySelector("[data-a=like]").classList.add("liked");
+    if (ADMIN && adminPw()) act.insertAdjacentHTML("beforeend", `<button data-a="delete" class="del" title="Delete from the gallery">Delete</button>`);
+    if (flashState.session) act.querySelector("[data-a=flash]").disabled = true;
+    info.append(t, m1, m2, act); c.append(img, info); list.appendChild(c);
+  }
+}
+async function galFrames(id) {
+  if (gal.frames.has(id)) return gal.frames.get(id);
+  const j = await galApi({ action: "get", id });
+  const fr = j.frames.map(f => ({ d: clamp(f.d | 0 || DEFAULT_MS, 1, 65535), v: unpack(f.v) }));
+  gal.frames.set(id, fr);
+  return fr;
+}
+async function countPlay(it) {
+  const key = "ledcube.played." + it.id;
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, "1");
+  try { const j = await galApi(null, { action: "play", id: it.id }); it.plays = j.plays; renderGallery(); } catch (e) {}
+}
+$("galList").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const id = b.closest(".gcard").dataset.id, it = gal.items.find(x => x.id === id); if (!it) return;
+  const a = b.dataset.a;
+  try {
+    if (a === "like") {
+      const liked = likedSet();
+      if (liked.has(id)) { toast("You already liked this one"); return; }
+      const j = await galApi(null, { action: "like", id });
+      liked.add(id); localStorage.setItem("ledcube.liked", JSON.stringify([...liked]));
+      it.likes = j.likes; renderGallery(); return;
+    }
+    if (a === "delete") {
+      if (!confirm(`Delete "${it.title}" by ${it.author} from the gallery? This cannot be undone.`)) return;
+      b.disabled = true;
+      try { await galApi(null, { action: "delete", id, pw: adminPw() }); }
+      catch (err) { if (/password/i.test(err.message)) adminLogout(err.message); throw err; }
+      gal.items = gal.items.filter(x => x.id !== id); gal.frames.delete(id);
+      renderGallery(); toast(`Deleted "${it.title}"`); return;
+    }
+    b.disabled = true;
+    const fr = await galFrames(id);
+    b.disabled = false;
+    if (a === "preview" || a === "cube") {
+      if (a === "cube") {
+        if (!serial.port) await connect();
+        if (!serial.port) return;
+        setLive(true);
+      }
+      stopCal(); play(fr); gal.previewId = id; renderGallery();
+      toast(`Playing "${it.title}" by ${it.author}. Stop with ■ or Space.`);
+      countPlay(it);
+    } else if (a === "flash") {
+      if (fr.length > MAX_FRAMES) { toast(`Too many frames (max ${MAX_FRAMES})`); return; }
+      document.querySelector('.tabs button[data-tab="cube"]').click();
+      const ok = await flashToCube(buildHex(true, fr), `"${it.title}"`);
+      if (ok) countPlay(it);
+    } else if (a === "remix") {
+      stopPlay(false); pushUndo();
+      frames = fr.map(f => ({ d: f.d, v: f.v.slice() }));
+      cur = 0; sel = new Set([0]); anchor = 0;
+      $("projName").value = (String(it.title).replace(/[^\w\-]+/g, "_") + "_remix").slice(0, 60);
+      changed(true); updateExportInfo(); autosave();
+      toast(`Loaded "${it.title}" into the editor. Ctrl+Z brings your frames back.`);
+    }
+  } catch (err) { b.disabled = false; toast(err.message); }
+};
+/* admin: password lives in sessionStorage; every delete is checked by the server */
+function adminPw() { return sessionStorage.getItem("ledcube.adminPw") || ""; }
+function adminUI() {
+  const on = !!adminPw();
+  $("btnAdminIn").style.display = on ? "none" : ""; $("adminPw").style.display = on ? "none" : "";
+  $("btnAdminOut").style.display = on ? "" : "none";
+  $("adminInfo").textContent = on ? "Logged in: Gallery shows Delete; the wiring map can be saved for everyone." : "";
+}
+function adminLogout(msg) { sessionStorage.removeItem("ledcube.adminPw"); adminUI(); if (msg) $("adminInfo").textContent = msg; renderGallery(); }
+$("btnAdminIn").onclick = async () => {
+  const pw = $("adminPw").value; if (!pw) return;
+  $("btnAdminIn").disabled = true; $("adminInfo").textContent = "Checking…";
+  try {
+    await galApi(null, { action: "admin", pw });
+    sessionStorage.setItem("ledcube.adminPw", pw); $("adminPw").value = "";
+    adminUI(); renderGallery();
+  } catch (e) { $("adminInfo").textContent = e.message; }
+  finally { $("btnAdminIn").disabled = false; }
+};
+$("adminPw").onkeydown = e => { if (e.key === "Enter") $("btnAdminIn").click(); };
+$("btnAdminOut").onclick = () => adminLogout();
+adminUI();
+
+/* wiring map: kept on the gallery server so every computer drives the cube correctly */
+async function loadServerMap() {
+  if (!galleryUrl()) return;
+  try {
+    const j = await galApi({ action: "map" });
+    const m = j.map;
+    if (m && Array.isArray(m.colMap) && m.colMap.length === 64 && Array.isArray(m.layerMap) && m.layerMap.length === 8) {
+      calib = { colMap: m.colMap.slice(), layerMap: m.layerMap.slice() }; saveCalib(); drawCal();
+      $("calSrvInfo").textContent = "Wiring map loaded from the gallery server.";
+    } else $("calSrvInfo").textContent = "No wiring map on the gallery server yet: calibrate, then Save map for everyone.";
+  } catch (e) { $("calSrvInfo").textContent = "Could not load the wiring map: " + e.message; }
+}
+$("btnCalSave").onclick = async () => {
+  if (!adminPw()) { toast("Log in first (Admin, top of this tab)"); return; }
+  try {
+    await galApi(null, { action: "setmap", pw: adminPw(), map: { colMap: calib.colMap, layerMap: calib.layerMap } });
+    $("calSrvInfo").textContent = "Saved: every Studio now uses this wiring map."; toast("Wiring map saved for everyone");
+  } catch (e) { if (/password/i.test(e.message)) adminLogout(e.message); toast(e.message); }
+};
+loadServerMap();
+$("galSearch").oninput = renderGallery;
+$("galSort").onchange = renderGallery;
+$("btnGalRefresh").onclick = loadGallery;
+$("galUrl").value = localStorage.getItem("ledcube.galleryUrl") || "";
+$("btnGalUrl").onclick = () => {
+  const u = $("galUrl").value.trim();
+  if (u && !/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { toast("That is not an Apps Script web app URL"); return; }
+  if (u) localStorage.setItem("ledcube.galleryUrl", u); else localStorage.removeItem("ledcube.galleryUrl");
+  gal.frames.clear(); loadGallery();
+};
+document.querySelector('.tabs button[data-tab="gallery"]').addEventListener("click", () => { if (!gal.loaded) loadGallery(); });
+
+/* small isometric picture of the busiest frame, as a PNG data URL */
+function isoThumb(fr) {
+  let best = fr[0], bn = -1;
+  for (const f of fr) { let n = 0; for (let i = 0; i < 512; i++) n += f.v[i]; if (n > bn) { bn = n; best = f; } }
+  const W = 120, H = 100, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = "#0e1014"; g.fillRect(0, 0, W, H);
+  const P = (x, y, z) => [16 + x * 9 + y * 5, 92 - z * 9 - y * 4];
+  const pts = [];
+  for (let y = 7; y >= 0; y--) for (let z = 0; z < 8; z++) for (let x = 0; x < 8; x++) pts.push([x, y, z, best.v[idx(x, y, z)]]);
+  for (const [x, y, z, on] of pts) if (!on) { const [px, py] = P(x, y, z); g.fillStyle = "#2a3040"; g.fillRect(px - 0.5, py - 0.5, 1.5, 1.5); }
+  for (const [x, y, z, on] of pts) if (on) {
+    const [px, py] = P(x, y, z);
+    g.fillStyle = ledColor; g.globalAlpha = 0.35; g.beginPath(); g.arc(px, py, 3.2, 0, 7); g.fill();
+    g.globalAlpha = 1; g.beginPath(); g.arc(px, py, 1.8, 0, 7); g.fill();
+  }
+  return c.toDataURL("image/png");
+}
+$("galAuthor").value = localStorage.getItem("ledcube.nick") || "";
+$("btnShare").onclick = async () => {
+  const title = $("galTitle").value.trim(), author = $("galAuthor").value.trim();
+  if (!title) { toast("Give the animation a title"); return; }
+  if (!author) { toast("Enter a name or nickname"); return; }
+  if (frames.length > MAX_FRAMES) { toast(`Too many frames (max ${MAX_FRAMES})`); return; }
+  if (frames.every(f => !f.v.some(Boolean))) { toast("All frames are empty"); return; }
+  localStorage.setItem("ledcube.nick", author);
+  $("btnShare").disabled = true; $("shareInfo").textContent = "Uploading…";
+  try {
+    await galApi(null, { action: "upload", title, author, thumb: isoThumb(frames),
+      frames: frames.map(f => ({ d: clamp(f.d, 1, 65535), v: pack(f.v) })) });
+    $("shareInfo").textContent = "Shared!"; $("galTitle").value = "";
+    loadGallery();
+  } catch (e) { $("shareInfo").textContent = e.message; }
+  finally { $("btnShare").disabled = false; }
+};
+
+/* ---------------------------------------------------------------------
+ *  Project files + autosave
+ *  Each frame: duration + 512 voxels packed into 64 bytes (bit i = voxel i), base64
+ * --------------------------------------------------------------------- */
+function pack(v) {
+  const b = new Uint8Array(64); for (let i = 0; i < 512; i++) if (v[i]) b[i >> 3] |= 1 << (i & 7);
+  return btoa(String.fromCharCode(...b));
+}
+function unpack(s) {
+  const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)), v = blank();
+  for (let i = 0; i < 512; i++) v[i] = (b[i >> 3] >> (i & 7)) & 1;
+  return v;
+}
+function projectJSON() {
+  return JSON.stringify({ app: "LED Cube Studio", format: 1, name: $("projName").value,
+    frames: frames.map(f => ({ d: f.d, v: pack(f.v) })), wiring: calib });
+}
+function loadProject(text, fromFile) {
+  const p = JSON.parse(text);
+  if (p.app !== "LED Cube Studio" || !Array.isArray(p.frames) || !p.frames.length) throw new Error("not an LED Cube Studio project");
+  if (fromFile) pushUndo();
+  frames = p.frames.map(f => ({ d: clamp(f.d | 0 || DEFAULT_MS, 1, 65535), v: unpack(f.v) }));
+  cur = 0; if (p.name) $("projName").value = p.name;
+  changed(true);
+}
+let saveTimer = 0;
+function autosave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem("ledcube.project", projectJSON()); } catch (e) {} }, 400);
+}
+$("btnSave").onclick = () => {
+  const name = `${safeName()}_V${nextVer("json")}.json`;
+  download(name, projectJSON(), "application/json"); bumpVer("json"); toast(`Saved ${name}`);
+};
+$("btnOpen").onclick = () => $("fileOpen").click();
+$("fileOpen").onchange = async e => {
+  try { loadProject(await e.target.files[0].text(), true); toast("Project opened"); }
+  catch (err) { toast("Could not open: " + err.message); }
+  e.target.value = "";
+};
+
+/* ---------------------------------------------------------------------
+ *  Tabs, keyboard, main loop
+ * --------------------------------------------------------------------- */
+document.querySelector(".tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + b.dataset.tab));
+};
+$("animSubs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("animSubs").children].forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("#tab-anim .sub").forEach(s => s.classList.toggle("on", s.id === "sub-" + b.dataset.sub));
+};
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input[type=text], input[type=number], select, textarea")) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "c") { e.preventDefault(); copySel(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "x") { e.preventDefault(); copySel(); deleteSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "v") { e.preventDefault(); pasteClip(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "a") { e.preventDefault(); sel = new Set(frames.keys()); anchor = 0; refreshSel(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === " ") { e.preventDefault(); playing ? stopPlay() : play(null); }
+  else if (k === "ArrowLeft") { e.preventDefault(); stopPlay(false); select(cur - 1, e.shiftKey); }
+  else if (k === "ArrowRight") { e.preventDefault(); stopPlay(false); select(cur + 1, e.shiftKey); }
+  else if (k === "Delete") { e.preventDefault(); deleteSel(); }
+  else if (k >= "1" && k <= "8") setSlice(+k - 1);
+  else if (k === "n" || k === "N") $("btnNew").click();
+  else if (k === "d" || k === "D") $("btnDup").click();
+});
+
+function loop(now) {
+  if (playing) playStep(now);
+  if (music.running) musicFrame();
+  if (dirty3d) { draw3d(); dirty3d = false; }
+  requestAnimationFrame(loop);
+}
+
+/* start-up */
+buildFxList();
+try { const s = localStorage.getItem("ledcube.project"); if (s) loadProject(s, false); } catch (e) {}
+resize3d(); buildStrip(); drawGrid(); drawCal(); txtInfo(); updateInfo(); updatePasteBtn(); refreshPorts();
+if (!("serial" in navigator)) setConn(false, "Web Serial unavailable: use Chrome or Edge");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

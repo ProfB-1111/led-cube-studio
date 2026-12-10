@@ -33,6 +33,7 @@ streaming them live and flashing them to the cube, a shared online gallery, and 
 | `cad/controller-enclosure/` | Controller PCB enclosure, current print set, fit-test coupons |
 | `cad/qr-sign/` | Two-colour QR sign |
 | `docs/` | Information sheets |
+| `HandOff/` | **Taking over this project?** Start with [`HandOff/START_HERE_V1.md`](HandOff/START_HERE_V1.md) (briefing for you or your AI) plus the Studio source, build script and tests |
 
 ## Quick start
 

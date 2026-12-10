@@ -1,0 +1,15 @@
+const { ctx, sheets } = require("./mock_gas.js");
+const R = o => JSON.parse(o.body), get = p => R(ctx.doGet({ parameter: p })), post = q => R(ctx.doPost({ postData: { contents: JSON.stringify(q) } }));
+ctx.setup();
+const v = n => Buffer.from(Array.from({ length: 64 }, (_, i) => (i * n) & 255)).toString("base64");
+const a = post({ action: "upload", title: "A", author: "x", frames: [{ d: 1, v: v(1) }] }).id;
+const b = post({ action: "upload", title: "B", author: "x", frames: [{ d: 1, v: v(2) }] }).id;
+console.log("admin ok", post({ action: "admin", pw: "cube123" }).ok, "bad", post({ action: "admin", pw: "nope" }).error);
+console.log("delete bad pw", post({ action: "delete", id: a, pw: "x" }).error);
+console.log("delete", post({ action: "delete", id: a, pw: "cube123" }).ok, get({ action: "list" }).items.map(i => i.title), "data rows", sheets.Data.data.length);
+for (let i = 0; i < 10; i++) post({ action: "admin", pw: "bad" + i });
+console.log("locked", post({ action: "delete", id: b, pw: "cube123" }).error);
+ctx.test();
+const map = { colMap: Array.from({ length: 64 }, (_, i) => 63 - i), layerMap: [7, 6, 5, 4, 3, 2, 1, 0] };
+console.log("map before", get({ action: "map" }).map);
+console.log("setmap locked?", post({ action: "setmap", pw: "cube123", map }).error);
