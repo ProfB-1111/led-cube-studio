@@ -99,6 +99,7 @@ footer{min-width:0;overflow:hidden;background:var(--panel);border-top:1px solid 
 #tab-help h3{margin-top:18px}
 #tab-help code{font:12px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:0 4px}
 #tab-help .step{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}
+#tab-help .howto-photo{display:block;max-width:420px;width:100%;margin:6px 0 2px;border-radius:6px;border:1px solid var(--line)}
 #tab-help .step b.n{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--accent2);text-align:center;line-height:20px;margin-right:6px;color:#fff}
 #tab-help .warn{color:var(--warn)}
 /* flashing */
@@ -483,7 +484,8 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:3px;padding
 
       <div class="step"><b class="n">1</b><b>Connect to the cube</b>
         <ol>
-          <li>Plug the cube's USB cable into your computer.</li>
+          <li>Plug the cube's USB adapter into your computer. It sits in the <b>TTL</b> dock on the side of the controller:
+            <img class="howto-photo" src="docs/img/LED_Cube_TTL_Module.jpg" alt="USB adapter in the TTL dock on the side of the controller"></li>
           <li><b>Cube → Add port…</b>. Pick the cube's port from the browser's list, e.g. <span class="mono">USB-SERIAL CH340 (COM5)</span>. If several are listed, unplug the cable and see which one disappears.</li>
           <li>Click <b>Connect</b>. The top bar turns green and shows <i>Player V2 · … frames stored</i>.</li>
           <li>The port is remembered: next time, just click <b>Connect cube</b>.</li>
