@@ -6,6 +6,7 @@
 <title>LED Cube Studio · Start here</title>
 <meta name="description" content="Design your own animation for the 8×8×8 LED cube at UAC.">
 <style>
+  .photo{display:block;width:100%;max-width:420px;height:auto;margin:8px 0 4px;border-radius:8px;border:1px solid rgba(127,127,127,.35)}
 :root{
   --bg:#0e1014; --panel:#161920; --panel2:#1d212a; --line:#2a2f3a; --text:#d8dce4; --dim:#8a92a3;
   --accent:#4cc9f0; --accent2:#2a7fa0; --warn:#f4a259; --good:#06d6a0;
@@ -104,7 +105,8 @@ footer{color:var(--dim);font-size:13px;margin-top:36px;text-align:center}
 
     <li><b class="t">Connect to the cube</b>
       <ul>
-        <li>Take the <b>USB adapter</b> out of its magnetic dock on the left side of the controller box under the cube (marked <b>TTL</b>) and plug it into your computer.</li>
+        <li>Take the <b>USB adapter</b> out of its magnetic dock on the left side of the controller box under the cube (marked <b>TTL</b>) and plug it into your computer.
+          <img class="photo" src="../docs/img/LED_Cube_TTL_Module.jpg" alt="USB adapter in the TTL dock on the side of the controller" loading="lazy"></li>
         <li>In Cube Studio, open the <span class="ui">Cube</span> tab, click <span class="ui">Add port…</span>, choose <b>USB-SERIAL CH340</b>, then <span class="ui">Connect</span>.</li>
         <li>Turn on <span class="ui">Live</span> (top right): the real cube now copies the screen as you work.</li>
       </ul></li>
